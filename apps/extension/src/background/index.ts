@@ -8,7 +8,7 @@
  */
 import { SESSION, type ExtState } from '@studyfocus/shared';
 import { ExtApiError, extFetch } from '../lib/api';
-import { APP_HOSTS, isAppOrigin } from '../lib/config';
+import { APP_HOSTS, APP_ORIGINS, isAppOrigin } from '../lib/config';
 import type { BlockedInfo, PingReply, PopupState, Request } from '../lib/messages';
 import { buildRules, decide, sessionRunning, type PolicyContext } from '../lib/policy';
 import { load, randomId, save, type Stored, type UsageEntry } from '../lib/storage';
@@ -244,7 +244,28 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'leisure-zero') void onLeisureZero();
 });
 
-chrome.runtime.onInstalled.addListener(() => void ensureAlarms().then(sync));
+chrome.runtime.onInstalled.addListener(() => {
+  void ensureAlarms().then(sync);
+  void injectRelayIntoOpenTabs();
+});
+
+/**
+ * Chrome only runs content scripts on pages loaded after the extension. Without this, a
+ * StudyFocus tab that was open while the extension was installed or reloaded can't see it
+ * until the user reloads that tab.
+ */
+async function injectRelayIntoOpenTabs() {
+  const tabs = await chrome.tabs.query({ url: APP_ORIGINS.map((o) => `${o}/*`) });
+  await Promise.all(
+    tabs.map((tab) =>
+      tab.id === undefined
+        ? undefined
+        : chrome.scripting
+            .executeScript({ target: { tabId: tab.id }, files: ['relay.js'] })
+            .catch(() => undefined),
+    ),
+  );
+}
 chrome.runtime.onStartup.addListener(() => void ensureAlarms().then(sync));
 void ensureAlarms();
 void load().then(async (s) => {

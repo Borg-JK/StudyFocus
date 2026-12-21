@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { api, errorMessage } from '@/lib/client/api';
-import { pingExtension, sendPairingToken } from '@/lib/client/extension';
+import { extensionScriptPresent, pingExtension, sendPairingToken } from '@/lib/client/extension';
 import { useApp } from '@/lib/client/store';
 import { Spinner } from './ui/Spinner';
 
@@ -27,10 +27,13 @@ export function ExtensionPairing({ onPaired }: { onPaired?: () => void }) {
   async function connect() {
     setBusy(true);
     try {
-      const present = await pingExtension();
+      const present = await pingExtension(3);
       if (!present) {
         toast.error(
-          "Can't find the extension on this page. If it's installed, click its reload button in chrome://extensions, then reload this page.",
+          extensionScriptPresent()
+            ? "The extension is on this page but its background isn't answering. In chrome://extensions, check StudyFocus for errors and click its reload button."
+            : "The extension isn't running on this page. Reload this page; if that doesn't help, click StudyFocus's reload button in chrome://extensions and reload again.",
+          { duration: 10000 },
         );
         return;
       }
@@ -91,7 +94,7 @@ export function ExtensionPairing({ onPaired }: { onPaired?: () => void }) {
           {ext.paired ? 'Reconnect' : 'Connect extension'}
         </button>
         {!ext.present ? (
-          <button type="button" className="btn btn-secondary" onClick={() => void pingExtension()}>
+          <button type="button" className="btn btn-secondary" onClick={() => void pingExtension(3)}>
             Check again
           </button>
         ) : null}

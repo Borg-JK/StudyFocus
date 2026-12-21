@@ -60,9 +60,18 @@ function send(type: string, payload?: unknown, timeoutMs = 1500): Promise<ExtRep
   });
 }
 
-/** Asks whether the extension is installed and paired. Updates the store. */
-export async function pingExtension(): Promise<ExtReply | null> {
-  const reply = await send('ping');
+/** True when the extension's content script runs in this tab, even if it hasn't answered. */
+export function extensionScriptPresent(): boolean {
+  return typeof document !== 'undefined' && 'studyfocusExt' in document.documentElement.dataset;
+}
+
+/**
+ * Asks whether the extension is installed and paired. Updates the store. Tries a few times,
+ * because the extension's service worker may be asleep and slow to wake.
+ */
+export async function pingExtension(attempts = 1): Promise<ExtReply | null> {
+  let reply: ExtReply | null = null;
+  for (let i = 0; i < attempts && !reply; i++) reply = await send('ping');
   useApp.getState().set({
     extension: reply
       ? { present: true, paired: Boolean(reply.paired), version: reply.version ?? null }

@@ -31,7 +31,7 @@ const manifest = {
   version: pkg.version,
   description: 'Blocks distracting sites during study sessions and meters bought leisure time.',
   minimum_chrome_version: '120',
-  permissions: ['declarativeNetRequest', 'storage', 'alarms', 'idle', 'tabs'],
+  permissions: ['declarativeNetRequest', 'storage', 'alarms', 'idle', 'tabs', 'scripting'],
   host_permissions: ['<all_urls>'],
   background: { service_worker: 'background.js', type: 'module' },
   action: { default_popup: 'popup.html', default_title: 'StudyFocus' },

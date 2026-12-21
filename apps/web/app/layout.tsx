@@ -32,7 +32,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${pixel.variable}`}>
+    // The extension marks <html> with data-studyfocus-ext before React hydrates.
+    <html lang="en" className={`${sans.variable} ${pixel.variable}`} suppressHydrationWarning>
       <body>
         <Providers>{children}</Providers>
       </body>

@@ -30,7 +30,7 @@ export function DataSync() {
 
   useEffect(() => {
     startExtensionListener();
-    void pingExtension();
+    void pingExtension(3);
     if (!firebaseConfigured) {
       set({ authReady: true, user: null });
       return;

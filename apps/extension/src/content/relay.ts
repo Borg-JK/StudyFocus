@@ -2,6 +2,22 @@
  * Runs on the StudyFocus website only. Relays window.postMessage traffic between the page and
  * the extension's service worker: pairing, "session changed" and presence pings.
  */
+// The background injects this into tabs that were already open when the extension was
+// (re)installed, so a copy may run twice; only the copy whose extension context is alive answers.
+const alive = () => {
+  try {
+    return Boolean(chrome.runtime?.id);
+  } catch {
+    return false;
+  }
+};
+const flagged = globalThis as typeof globalThis & { __studyfocusRelay?: () => boolean };
+if (flagged.__studyfocusRelay?.()) throw new Error('StudyFocus relay already running');
+flagged.__studyfocusRelay = alive;
+
+// Lets the page tell "extension not running here" apart from "extension not answering".
+document.documentElement.dataset.studyfocusExt = chrome.runtime.getManifest().version;
+
 const PAGE = 'studyfocus-page';
 const EXT = 'studyfocus-ext';
 const ALLOWED = new Set(['ping', 'pair', 'session-changed']);
@@ -21,6 +37,7 @@ window.addEventListener('message', (event: MessageEvent<PageMessage>) => {
   if (event.source !== window || event.origin !== window.location.origin) return;
   const msg = event.data;
   if (!msg || msg.source !== PAGE || !ALLOWED.has(msg.type)) return;
+  if (!alive()) return; // An orphaned copy from before the extension was reloaded.
   const request =
     msg.type === 'pair'
       ? {
