@@ -1,9 +1,10 @@
 /**
  * Builds the extension into ./dist.
  *
- * App URLs are build-time config: STUDYFOCUS_APP_URL (production, optional) is added
- * next to http://localhost:3000. Example:
- *   STUDYFOCUS_APP_URL=https://studyfocus.vercel.app npm run build -w apps/extension
+ * App URLs are build-time config: the production site is added next to http://localhost:3000.
+ * It defaults to the deployed app, so every build (tests included) works there; point it at
+ * another deployment with STUDYFOCUS_APP_URL, or set it to "none" for a local-only build:
+ *   STUDYFOCUS_APP_URL=https://my-fork.vercel.app npm run build -w apps/extension
  */
 import { build, context, type BuildOptions } from 'esbuild';
 import { cpSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
@@ -16,7 +17,9 @@ const dist = join(root, 'dist');
 const watch = process.argv.includes('--watch');
 
 const DEV_URL = 'http://localhost:3000';
-const prodUrl = (process.env.STUDYFOCUS_APP_URL ?? '').replace(/\/+$/, '');
+const DEFAULT_PROD_URL = 'https://studyfocus-wine.vercel.app';
+const envUrl = process.env.STUDYFOCUS_APP_URL?.trim();
+const prodUrl = (envUrl === 'none' ? '' : envUrl || DEFAULT_PROD_URL).replace(/\/+$/, '');
 const appUrls = [DEV_URL, ...(prodUrl ? [prodUrl] : [])];
 const appMatches = appUrls.map((u) => `${new URL(u).origin}/*`);
 

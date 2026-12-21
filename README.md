@@ -74,7 +74,8 @@ Set `E2E_SHOTS=/some/folder` to save screenshots from the end-to-end run.
 Build it against the production site so that site can pair with it:
 
 ```bash
-STUDYFOCUS_APP_URL=https://studyfocus.vercel.app npm run build:extension
+npm run build:extension   # works with localhost and https://studyfocus-wine.vercel.app
+STUDYFOCUS_APP_URL=https://your-fork.vercel.app npm run build:extension   # a different deployment
 ```
 
 Then open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `apps/extension/dist`. Pair it from the website under Settings → Extension. More detail, including what each permission is for, is in [apps/extension/README.md](apps/extension/README.md).

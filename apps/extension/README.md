@@ -6,7 +6,7 @@ Chrome extension (Manifest V3). It blocks distracting sites during a study sessi
 
 ```bash
 npm run build:extension                                   # talks to http://localhost:3000
-STUDYFOCUS_APP_URL=https://your-app.vercel.app npm run build:extension   # also talks to production
+STUDYFOCUS_APP_URL=https://your-app.vercel.app npm run build:extension   # another deployment (default: studyfocus-wine.vercel.app)
 ```
 
 1. Open `chrome://extensions` and turn on **Developer mode**.

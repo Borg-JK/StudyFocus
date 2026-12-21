@@ -29,7 +29,9 @@ export function ExtensionPairing({ onPaired }: { onPaired?: () => void }) {
     try {
       const present = await pingExtension();
       if (!present) {
-        toast.error("Can't find the extension on this page. Install it, then reload.");
+        toast.error(
+          "Can't find the extension on this page. If it's installed, click its reload button in chrome://extensions, then reload this page.",
+        );
         return;
       }
       const { token } = await api<{ token: string }>('/api/ext/pair', { label: browserLabel() });
@@ -76,7 +78,10 @@ export function ExtensionPairing({ onPaired }: { onPaired?: () => void }) {
             Click <em>Load unpacked</em> and pick{' '}
             <code className="rounded bg-paper-2 px-1">apps/extension/dist</code>.
           </li>
-          <li>Reload this page, then connect.</li>
+          <li>
+            Reload this page, then connect. After you reload or update the extension, reload this
+            page again.
+          </li>
         </ol>
       ) : null}
 
