@@ -40,9 +40,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const coins = useApp((s) => s.wallet?.coins ?? 0);
   const profile = useApp((s) => s.profile);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // The village (and visiting a friend's) fills the screen below the header.
+  const bleed = pathname === '/village' || pathname.startsWith('/friends/visit');
 
   return (
-    <div className="min-h-dvh pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div
+      className={clsx(
+        'pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0',
+        bleed ? 'flex h-dvh flex-col' : 'min-h-dvh',
+      )}
+    >
       <header className="sticky top-0 z-30 border-b border-line bg-paper/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
           <Logo href="/village" />
@@ -121,7 +128,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      {bleed ? (
+        <main className="relative min-h-0 flex-1">{children}</main>
+      ) : (
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      )}
 
       <nav
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"

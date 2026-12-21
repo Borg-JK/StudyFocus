@@ -10,6 +10,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       {children}
       <Toaster
         position="bottom-center"
+        // Clear of the village toolbar, and on phones of the bottom tab bar too.
+        offset={{ bottom: 96 }}
+        mobileOffset={{ bottom: 'calc(9.5rem + env(safe-area-inset-bottom))' }}
         toastOptions={{
           style: {
             background: 'var(--color-ink)',

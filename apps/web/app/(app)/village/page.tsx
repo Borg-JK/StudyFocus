@@ -1,5 +1,5 @@
-import { PageHeader } from '@/components/ui/PageHeader';
+import { VillageScreen } from '@/components/village/VillageScreen';
 
 export default function Page() {
-  return <PageHeader title="Village" description="Coming in a later build phase." />;
+  return <VillageScreen />;
 }

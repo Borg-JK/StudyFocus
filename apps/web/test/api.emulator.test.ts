@@ -18,6 +18,7 @@ import * as viol from '@/app/api/ext/violation/route';
 import * as buy from '@/app/api/leisure/buy/route';
 import * as leisureSettings from '@/app/api/leisure/settings/route';
 import * as usage from '@/app/api/ext/leisure-usage/route';
+import * as action from '@/app/api/village/action/route';
 
 type Handler = (
   req: Request,
@@ -301,5 +302,67 @@ describe('leisure', () => {
     w = await wallet(alice.uid);
     expect(w.leisure.instagram!.priceCoins).toBe(100);
     expect(w.pendingChanges).toHaveLength(0);
+  });
+});
+
+describe('village actions', () => {
+  let carol: { uid: string; idToken: string };
+  let carolExt: string;
+
+  beforeAll(async () => {
+    resetClock();
+    carol = await signUp(`carol${Math.random().toString(36).slice(2)}@test.dev`);
+    await adminDb()
+      .doc(`users/${carol.uid}`)
+      .set({ username: 'carol', displayName: 'Carol', createdAt: new Date() });
+    await call(onboarding.POST, carol.idToken, { leisure: {} });
+    await adminDb().doc(`wallets/${carol.uid}`).update({ coins: 500, tools: ['axe'] });
+    carolExt = (await call<{ token: string }>(pair.POST, carol.idToken, { label: 'Carol' })).data.token;
+  });
+
+  it('starts a gather job, charges coins and writes the ledger', async () => {
+    const tree = (await village(carol.uid)).objects.find((o) => o.type === 'tree')!;
+    const res = await call(action.POST, carol.idToken, { type: 'gather', objectId: tree.id });
+    expect(res.status).toBe(200);
+    expect((await wallet(carol.uid)).coins).toBe(497);
+    const v = await village(carol.uid);
+    expect(v.jobs).toHaveLength(1);
+    expect(v.jobs[0]!.startedInSessionId).toBeNull();
+    const ledger = await adminDb().collection('ledger').where('uid', '==', carol.uid).get();
+    expect(ledger.docs.map((d) => d.get('reason'))).toContain('action');
+  });
+
+  it('rejects bad input and actions it cannot do', async () => {
+    const bad = await call(action.POST, carol.idToken, { type: 'teleport' });
+    expect(bad.status).toBe(400);
+    const rock = (await village(carol.uid)).objects.find((o) => o.type === 'rock')!;
+    const noTool = await call<{ error: { code: string } }>(action.POST, carol.idToken, {
+      type: 'gather',
+      objectId: rock.id,
+    });
+    expect(noTool.status).toBe(409);
+    expect(noTool.data.error.code).toBe('cannot_afford');
+  });
+
+  it('destroys jobs started in a fixed session that fails', async () => {
+    const started = await call<{ sessionId: string }>(start.POST, carol.idToken, {
+      type: 'fixed',
+      plannedMinutes: 25,
+      mode: { kind: 'study' },
+    });
+    expect(started.status).toBe(200);
+    const trees = (await village(carol.uid)).objects.filter((o) => o.type === 'tree');
+    await call(action.POST, carol.idToken, { type: 'gather', objectId: trees[1]!.id });
+    let v = await village(carol.uid);
+    expect(v.jobs.find((j) => j.objectId === trees[1]!.id)!.startedInSessionId).toBe(
+      started.data.sessionId,
+    );
+    // The extension goes quiet for longer than the heartbeat timeout: the session fails.
+    advance(5 * MIN);
+    await call(state.GET, carolExt);
+    v = await village(carol.uid);
+    expect(v.jobs.some((j) => j.objectId === trees[1]!.id)).toBe(false);
+    expect(v.jobs).toHaveLength(1);
+    expect((await wallet(carol.uid)).coins).toBe(494);
   });
 });

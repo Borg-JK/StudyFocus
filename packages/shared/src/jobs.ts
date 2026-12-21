@@ -78,13 +78,43 @@ export function hasItems(wallet: Wallet, items: ItemBag): boolean {
  * Jobs that progress right now: builds up to the builder-slot count (oldest first), and every
  * crop, gather and craft job.
  */
+/** The station a craft job needs, `hand` for recipes made without one. */
+export function craftStation(job: Pick<Job, 'station'>): string {
+  return job.station ?? 'hand';
+}
+
+/** How many crafts can run at once at a station: one per built station, one by hand. */
+export function stationCapacity(village: Village, station: string): number {
+  return station === 'hand' ? 1 : builtCount(village, station);
+}
+
+/**
+ * Jobs that receive effort right now, oldest first. Builds are limited by builder slots and
+ * crafts run one at a time per station; gathering and crops all run in parallel.
+ */
 export function activeJobs(village: Village, wallet: Wallet): Job[] {
-  const builds = village.jobs
-    .filter((j) => j.usesSlot)
-    .sort((a, b) => a.startedAtMs - b.startedAtMs)
-    .slice(0, Math.max(0, wallet.builderSlots));
-  const others = village.jobs.filter((j) => !j.usesSlot);
-  return [...builds, ...others];
+  const byAge = [...village.jobs].sort((a, b) => a.startedAtMs - b.startedAtMs);
+  const out: Job[] = [];
+  let builds = 0;
+  const crafts = new Map<string, number>();
+  for (const job of byAge) {
+    if (job.usesSlot) {
+      if (builds < Math.max(0, wallet.builderSlots)) {
+        builds++;
+        out.push(job);
+      }
+    } else if (job.kind === 'craft') {
+      const station = craftStation(job);
+      const running = crafts.get(station) ?? 0;
+      if (running < stationCapacity(village, station)) {
+        crafts.set(station, running + 1);
+        out.push(job);
+      }
+    } else {
+      out.push(job);
+    }
+  }
+  return out;
 }
 
 /** Crops grow faster with a well. */
@@ -155,8 +185,12 @@ export function completeJob(
     case 'craft': {
       const recipe = idx.recipes[job.refId];
       if (!recipe) return;
-      const { added, lost } = addItems(mw, recipe.outputs, idx);
-      bump(wallet, 'craft');
+      const count = job.count ?? 1;
+      const outputs = Object.fromEntries(
+        Object.entries(recipe.outputs).map(([id, n]) => [id, n * count]),
+      );
+      const { added, lost } = addItems(mw, outputs, idx);
+      bump(wallet, 'craft', count);
       const lostText = Object.keys(lost).length
         ? ` (storage full, lost ${describeItems(lost, idx)})`
         : '';
@@ -166,7 +200,7 @@ export function completeJob(
         coins: 0,
         items: added,
         balance: wallet.coins,
-        note: `Crafted ${recipe.name.toLowerCase()}${lostText}`,
+        note: `Crafted ${count > 1 ? `${count} × ` : ''}${recipe.name.toLowerCase()}${lostText}`,
         sessionId,
       });
       return;

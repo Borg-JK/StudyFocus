@@ -1,7 +1,19 @@
 'use client';
 
-import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
-import { clientAuth } from '@/lib/firebase/client';
+import {
+  GoogleAuthProvider,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+} from 'firebase/auth';
+import { clientAuth, useEmulators } from '@/lib/firebase/client';
+
+// End-to-end tests sign in with email and password. Only against the local emulators.
+if (useEmulators && typeof window !== 'undefined') {
+  (window as unknown as { __sfTestSignIn?: unknown }).__sfTestSignIn = (email: string, password: string) =>
+    signInWithEmailAndPassword(clientAuth(), email, password).then(() => true);
+}
 
 export async function signInWithGoogle(): Promise<void> {
   const provider = new GoogleAuthProvider();

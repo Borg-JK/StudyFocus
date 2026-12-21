@@ -1,106 +1,14 @@
 /**
- * End-to-end check of the Chrome extension against local dev.
- *
- * Runs inside `firebase emulators:exec` (see `npm run test:e2e`): starts `next dev` on :3000 with
- * the Firestore and Auth emulators, loads apps/extension/dist into Playwright's Chromium, pairs it
- * through the real content-script relay and then opens blocked and allowed sites.
+ * The Chrome extension against local dev: loads apps/extension/dist into Playwright's Chromium,
+ * pairs it through the real content-script relay and opens blocked and allowed sites.
  */
-import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { chromium, type BrowserContext, type Page, type Worker } from 'playwright';
-import { initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { APP, ROOT, api, assert, check, db, onboardedUser, shot, sleep, waitFor } from './harness';
 
-const ROOT = path.resolve(import.meta.dirname, '../..');
 const EXT_DIR = path.join(ROOT, 'apps/extension/dist');
-const APP = 'http://localhost:3000';
-const PROJECT = 'demo-studyfocus';
-const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST;
-
-if (!process.env.FIRESTORE_EMULATOR_HOST || !AUTH_HOST) {
-  console.error('Run with npm run test:e2e');
-  process.exit(1);
-}
-
-const db = getFirestore(initializeApp({ projectId: PROJECT }));
-const results: { name: string; ok: boolean; detail?: string }[] = [];
-
-async function check(name: string, fn: () => Promise<void>) {
-  try {
-    await fn();
-    results.push({ name, ok: true });
-    console.log(`  ✓ ${name}`);
-  } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
-    results.push({ name, ok: false, detail });
-    console.log(`  ✗ ${name}\n    ${detail}`);
-  }
-}
-
-function assert(cond: unknown, msg: string): asserts cond {
-  if (!cond) throw new Error(msg);
-}
-
-const SHOTS = process.env.E2E_SHOTS;
-
-async function shot(page: Page, name: string) {
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
-}
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function waitFor<T>(fn: () => Promise<T | null | undefined>, what: string, ms = 15_000) {
-  const until = Date.now() + ms;
-  for (;;) {
-    const value = await fn().catch(() => null);
-    if (value) return value;
-    if (Date.now() > until) throw new Error(`Timed out waiting for ${what}`);
-    await sleep(250);
-  }
-}
-
-async function api<T>(route: string, token: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${APP}${route}`, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = (await res.json()) as T;
-  if (!res.ok) throw new Error(`${route} → ${res.status} ${JSON.stringify(data)}`);
-  return data;
-}
-
-async function signUp() {
-  const email = `e2e${Math.random().toString(36).slice(2)}@test.dev`;
-  const res = await fetch(
-    `http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password: 'password123', returnSecureToken: true }),
-    },
-  );
-  const data = (await res.json()) as { localId: string; idToken: string };
-  return { uid: data.localId, idToken: data.idToken };
-}
-
-function startNext(): ChildProcess {
-  const child = spawn('npx', ['next', 'dev', '-p', '3000'], {
-    cwd: path.join(ROOT, 'apps/web'),
-    env: {
-      ...process.env,
-      FIREBASE_ADMIN_PROJECT_ID: PROJECT,
-      NEXT_PUBLIC_APP_URL: APP,
-      NEXT_TELEMETRY_DISABLED: '1',
-    },
-    detached: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  child.stderr?.on('data', (d: Buffer) => process.stderr.write(`[next] ${d}`));
-  return child;
-}
 
 /** Posts a message to the extension relay from an app page and waits for its reply. */
 function relay(page: Page, type: string, payload?: unknown) {
@@ -129,23 +37,11 @@ async function visit(page: Page, url: string): Promise<string> {
   return page.url();
 }
 
-async function main() {
-  const next = startNext();
+export async function extensionSuite() {
   const profile = mkdtempSync(path.join(tmpdir(), 'sf-e2e-'));
   let context: BrowserContext | null = null;
   try {
-    console.log('Waiting for next dev…');
-    await waitFor(
-      async () => (await fetch(`${APP}/api/ext/state`)).status === 401,
-      'next dev on :3000',
-      120_000,
-    );
-
-    const user = await signUp();
-    await db
-      .doc(`users/${user.uid}`)
-      .set({ username: 'e2e', displayName: 'E2E', createdAt: new Date() });
-    await api('/api/onboarding/complete', user.idToken, { leisure: {} });
+    const user = await onboardedUser('e2eext');
     const { token } = await api<{ token: string }>('/api/ext/pair', user.idToken, { label: 'E2E' });
 
     context = await chromium.launchPersistentContext(profile, {
@@ -158,8 +54,6 @@ async function main() {
     const app = await context.newPage();
     await app.goto(`${APP}/`);
     const page = await context.newPage();
-
-    console.log('Extension checks:');
 
     await check('relay answers a ping from the app origin', async () => {
       const reply = (await waitFor(() => relay(app, 'ping'), 'ping reply')) as { ok: boolean };
@@ -278,21 +172,5 @@ async function main() {
   } finally {
     await context?.close().catch(() => undefined);
     rmSync(profile, { recursive: true, force: true });
-    if (next.pid) {
-      try {
-        process.kill(-next.pid, 'SIGTERM');
-      } catch {
-        // already gone
-      }
-    }
   }
-
-  const failed = results.filter((r) => !r.ok);
-  console.log(`\n${results.length - failed.length}/${results.length} passed`);
-  process.exit(failed.length ? 1 : 0);
 }
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});

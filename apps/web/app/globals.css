@@ -382,3 +382,57 @@ html[data-reduce-motion='on'] *::after {
     opacity: 1;
   }
 }
+
+/* Village HUD ---------------------------------------------------------------------------- */
+
+.hud-card {
+  background: color-mix(in oklab, var(--color-card) 94%, transparent);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(30 39 33 / 0.08), 0 6px 16px -8px rgb(30 39 33 / 0.25);
+  backdrop-filter: blur(6px);
+}
+
+.tool-button {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.tool-button:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tool-button:hover {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+}
+
+/* Opened many times per session: short and quiet. */
+.panel-enter {
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-enter {
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}
+
+.progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-line);
+  overflow: hidden;
+  display: flex;
+}

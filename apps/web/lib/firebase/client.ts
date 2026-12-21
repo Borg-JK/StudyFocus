@@ -1,8 +1,8 @@
 'use client';
 
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
+import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore';
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -15,7 +15,12 @@ const config = {
 
 export const firebaseConfigured = Boolean(config.apiKey && config.projectId && config.appId);
 
+/** Local development against `firebase emulators:start` (auth on 9099, Firestore on 8080). */
+export const useEmulators = process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1';
+
 let app: FirebaseApp | null = null;
+let auth: Auth | null = null;
+let db: Firestore | null = null;
 
 function firebaseApp(): FirebaseApp {
   if (!firebaseConfigured) {
@@ -26,9 +31,17 @@ function firebaseApp(): FirebaseApp {
 }
 
 export function clientAuth(): Auth {
-  return getAuth(firebaseApp());
+  if (!auth) {
+    auth = getAuth(firebaseApp());
+    if (useEmulators) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  }
+  return auth;
 }
 
 export function clientDb(): Firestore {
-  return getFirestore(firebaseApp());
+  if (!db) {
+    db = getFirestore(firebaseApp());
+    if (useEmulators) connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  }
+  return db;
 }

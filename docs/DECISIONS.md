@@ -57,3 +57,21 @@ Choices made where the spec was silent, ambiguous or impossible as written. Newe
 - **A 401 from the API unpairs the extension** (the token was revoked on the website) and clears all blocking rules.
 - **Buying screen time happens on the website** (Bank → Screen time). The popup and block page link there and don't spend coins themselves.
 - **End-to-end test** (`npm run test:e2e`): Playwright's Chromium with the built extension, `next dev` and the emulators. It covers pairing, leisure blocking, session blocking with a violation, the app staying reachable, the popup, stopping, buying time, and redirecting open tabs without a violation. Heartbeat crediting is covered by the API tests with a faked clock, not here.
+
+## Village (phase 5)
+
+- **Art is drawn in code**, not taken from a tileset. Kenney's CC0 16×16 packs have no sawmill, quarry, beehive, market stall or matching furniture at our footprints, so they'd have covered half the content with a mismatched look for the rest. `apps/web/lib/village/art.ts` draws every tile, sprite and icon from one palette with a few pixel primitives (shaded blobs, lines, character maps). Phaser and the React item icons share it. `public/assets/LICENSES.md` says so.
+- **One action route** (`POST /api/village/action`) handles every village, bank and quest action. The logic is pure (`packages/shared/src/actions.ts`, unit-tested) and the route runs it in one transaction over the wallet and village, with a ledger entry for every coin or item change. Paths, decorations and moves are free but still go through it.
+- **Crafts queue per station:** one craft at a time per built station, one by hand. Without this, crafts started in parallel would each get the full effort rate, and the no-arbitrage bound only holds per chain. Gathering and crops still run in parallel (crops have no slot limit, per the spec). They feed crafting, which is the only path to coins. With at most five stations, the worst case is a little extra income that only accrues during study.
+- **Crafting several at once** is one job with the inputs, outputs and effort multiplied (up to 20).
+- **Upgrades replace in place:** the tent becomes a hut site and keeps its id. A failed fixed session restores the old building (`job.replaced`).
+- **Stopping a job refunds nothing.** Otherwise you could start jobs during a fixed session and cancel them just before failing to dodge the loss.
+- **Nature doesn't regrow.** Each new plot brings 20–30 trees, rocks and bushes; the bank sells wood, stone and fiber as a fallback.
+- **Plot k costs 200·1.6^(k−1)**, where k counts extra plots (the start plot is free), up to 25 plots. Builder n costs 250·2^(n−1), up to 5.
+- **Storage caps resources only** (60 each, plus 200 per storehouse). Seeds, goods and decorations don't count. The bank refuses purchases past the cap; gathering past it loses the surplus, and the ledger note says so.
+- **Walking is client-side only.** The server doesn't track where the player stands; you can act on anything you own from anywhere. Clicking an object selects it and walks you next to it.
+- **Placement on touch:** the first tap puts the ghost on a tile, a second tap on the same tile confirms. On desktop, one click places.
+- **Camera zoom is a whole number** (2–5), picked to show about 20×12 tiles, so pixels stay square.
+- **The build-complete moment** is the one celebration in the village: the building settles from 94% scale in 240 ms with a puff of dust. It's skipped with reduced motion. Job progress isn't animated: it changes once a minute.
+- **Local dev against the emulators:** `NEXT_PUBLIC_FIREBASE_EMULATORS=1` points the web client at the Auth (9099) and Firestore (8080) emulators and exposes an email sign-in hook for the end-to-end tests. The hook doesn't exist otherwise.
+- **The village e2e suite** (`npm run test:e2e`, suite `village`) signs in, walks, chops, builds, plants, places a bench, buys land, lays a path, and uses the bank, crafting and quests. It reads the results from Firestore. It skips the effort wait by marking a build finished directly; effort itself is covered by the unit and API tests.

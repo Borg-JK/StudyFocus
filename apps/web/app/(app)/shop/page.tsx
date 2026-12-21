@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BankGoods } from '@/components/shop/BankGoods';
 import { ScreenTime } from '@/components/shop/ScreenTime';
 
 export default function Page() {
@@ -6,9 +7,14 @@ export default function Page() {
     <>
       <PageHeader
         title="Bank"
-        description="Spend coins on screen time. Buying and selling goods opens with the village."
+        description="Tools, seeds and materials for the village, and screen time for later."
       />
-      <ScreenTime />
+      <div className="space-y-6">
+        <BankGoods />
+        <div className="card p-5 sm:p-6">
+          <ScreenTime />
+        </div>
+      </div>
     </>
   );
 }

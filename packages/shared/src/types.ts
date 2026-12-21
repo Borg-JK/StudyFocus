@@ -145,6 +145,10 @@ export interface Job {
   usesSlot: boolean;
   /** Upgrades: the building this one replaced, restored if a fixed session fails. */
   replaced?: { type: string } | null;
+  /** Crafts: how many times the recipe runs (inputs, outputs and effort are multiplied). */
+  count?: number;
+  /** Crafts: the station the job waits for (`hand` when it needs none). */
+  station?: string;
 }
 
 export interface Village {
