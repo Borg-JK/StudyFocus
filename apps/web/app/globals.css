@@ -319,3 +319,66 @@ html[data-reduce-motion='on'] *::after {
 .menu-item[data-highlighted] {
   background: var(--color-paper-2);
 }
+
+/* ---- Session view changes (occasional: setup → running, rare: summary) --- */
+
+.session-enter {
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.summary-enter {
+  transition:
+    opacity 280ms var(--ease-out),
+    transform 280ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.summary-stat {
+  opacity: 0;
+  transform: translateY(6px);
+  animation: rise 260ms var(--ease-out) forwards;
+}
+
+.summary-stat:nth-child(1) {
+  animation-delay: 120ms;
+}
+
+.summary-stat:nth-child(2) {
+  animation-delay: 170ms;
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-enter,
+  .summary-enter {
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  .summary-stat {
+    transform: none;
+    animation-name: fade-in;
+  }
+}
+
+@keyframes fade-in {
+  to {
+    opacity: 1;
+  }
+}

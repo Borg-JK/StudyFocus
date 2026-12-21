@@ -26,6 +26,8 @@ interface AppState {
   village: Loadable<Village>;
   stats: Loadable<Stats>;
   activeSession: Loadable<Session>;
+  /** The session that most recently ended while this tab was open, for the summary card. */
+  lastEndedSessionId: string | null;
   /** Whether the extension content script answered on this page. */
   extension: { present: boolean; paired: boolean; version: string | null };
   set: (patch: Partial<Omit<AppState, 'set'>>) => void;
@@ -41,6 +43,7 @@ export const useApp = create<AppState>((set) => ({
   village: undefined,
   stats: undefined,
   activeSession: undefined,
+  lastEndedSessionId: null,
   extension: { present: false, paired: false, version: null },
   set: (patch) => set(patch),
 }));

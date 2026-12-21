@@ -25,3 +25,21 @@ Choices made where the spec was silent, ambiguous or impossible as written. Newe
 - **UI libraries** (from `pick-ui-library`): Sonner for toasts, NumberFlow for coin counts, base-ui for dialogs and menus, zustand for client state, clsx for class names. Two picks are outside the list: zod for API input validation and lucide-react for icons.
 - **Light theme only** for v1. The palette is warm paper, ink and moss, with Instrument Serif/Sans and Silkscreen for small pixel labels.
 - **Rules tests run on the Firestore emulator** (`npm run test:rules`, needs Java). They are not part of `npm test`, so the default test run doesn't need Java.
+
+## Economy and sessions (phase 3)
+
+- **No-arbitrage "minutes needed":** `m = total effort / r(240 min)`, where r(240) ≈ 5.80 is the fastest rate a fixed session reaches. That's the conservative choice (fewest minutes, so the most profit per minute). Every production path is checked: buying an input from the bank, gathering it, growing it or producing it. Outputs shared between items (a rusty rock gives ore _and_ stone) split their cost over all units, which understates cost, again the safe direction. Bank buy prices are set just under each recipe's limit.
+- **Parallel jobs:** every in-progress job gets the full effort rate at once, so several chains in parallel multiply crafting income. The rule is checked per chain. Parallelism is bounded by land, per-village caps on producer buildings (2 quarries, 2 beehives) and builder slots. Crafting is meant for building, quests and trades with friends, not as a coin source.
+- **The session engine is pure TypeScript in `packages/shared/src/session.ts`.** API routes load a "world" (the session plus every participant's wallet, village, stats and timezone) in one Firestore transaction, call the engine, and write it all back. The Vitest suite tests every rule in §3 directly.
+- **No cron.** Time-driven outcomes (lost heartbeats, the idle limit, fixed sessions completing, lobby timeouts) are applied lazily by `settle()` on any heartbeat, state poll, website sync (`POST /api/sessions/sync`, every 30 s while the session page is open) or new session start.
+- **Heartbeat windows:** a heartbeat credits `[max(last, now − 70 s), now]`. Break time inside that window is paused. The rest counts as the reported activity (`active` earns, `idle` pauses, `break` with no break running counts as idle). Break start, break end, a violation and Stop all credit the open window first, so no time is lost between heartbeats.
+- **Fixed sessions complete on credited active time**, when active seconds reach T×60. `endsAtMs` is a display estimate that moves back with idle and break time. The coins held during the session follow the curve, so the UI can show them. The payout is exactly β(T)·C(T)·m, as the spec says.
+- **Effort in fixed sessions is held per job** (and per producer building) on the session doc. On completion it's applied; on failure it's discarded, and jobs started during the session are removed. An upgrade (tent → hut) restores the old building. Coins and items spent on removed jobs are lost.
+- **β is not applied to effort**, only to coins.
+- **Group sessions are fixed-only** and use the same engine with several members. A member who reaches the end waits (`done`) until everyone has. One failure fails everyone and rolls back every member's village in the same transaction.
+- **Leisure sites stay blocked during a session**, even with bought time. Opening one counts as a violation, like any blocked site.
+- **Violations only count during a session.** Opening a leisure site without bought time outside a session just shows the block page.
+- **Ledger:** unlimited sessions write a `session-earn` entry for every heartbeat that earns coins (about one a minute), as "every coin change" asks. Leisure usage (seconds of bought time used) isn't a coin or resource change, so it isn't in the ledger. Purchases are.
+- **Stats count actual study time**, including time in a fixed session that later fails.
+- **Content on the server comes from `config/*`** (seeded by `npm run seed`), cached for 60 s, with the bundled content as fallback. The curve shape in the engine always uses the bundled values.
+- **API tests** (`npm run test:api`) run the real route handlers against the Firestore and Auth emulators with a faked clock.

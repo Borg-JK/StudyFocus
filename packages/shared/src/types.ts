@@ -98,6 +98,8 @@ export interface Wallet {
   counters: Record<string, number>;
   questsClaimed: Record<string, number>;
   activeSessionId: string | null;
+  /** Recent leisure-usage batch ids from the extension, so a retried sync isn't counted twice. */
+  leisureSyncIds?: string[];
   onboardedAtMs: number;
   updatedAtMs: number;
 }
@@ -119,6 +121,8 @@ export interface VillageObject {
   crop?: { cropId: string; jobId: string; ready: boolean } | null;
   /** For production buildings: resource units waiting to be collected. */
   stored?: number;
+  /** For production buildings: effort towards the next unit. */
+  progress?: number;
 }
 
 export type JobKind = 'build' | 'gather' | 'crop' | 'craft' | 'produce';
@@ -139,6 +143,8 @@ export interface Job {
   startedInSessionId?: string | null;
   /** Builder-slot jobs (builds) count against `wallet.builderSlots`. */
   usesSlot: boolean;
+  /** Upgrades: the building this one replaced, restored if a fixed session fails. */
+  replaced?: { type: string } | null;
 }
 
 export interface Village {

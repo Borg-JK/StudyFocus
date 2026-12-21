@@ -64,7 +64,12 @@ export function DataSync() {
       ),
       onSnapshot(
         doc(db, 'wallets', uid),
-        (s) => set({ wallet: s.exists() ? (s.data() as Wallet) : null }),
+        (s) => {
+          const wallet = s.exists() ? (s.data() as Wallet) : null;
+          const prev = useApp.getState().wallet?.activeSessionId ?? null;
+          const next = wallet?.activeSessionId ?? null;
+          set({ wallet, ...(prev && prev !== next ? { lastEndedSessionId: prev } : {}) });
+        },
         onErr('wallet'),
       ),
       onSnapshot(

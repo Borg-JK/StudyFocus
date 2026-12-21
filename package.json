@@ -21,7 +21,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "seed": "tsx scripts/seed-config.ts",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "test:api": "firebase emulators:exec --only firestore,auth --project demo-studyfocus \"npm run test:emulator -w apps/web\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
