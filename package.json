@@ -22,7 +22,8 @@
     "format:check": "prettier --check .",
     "seed": "tsx scripts/seed-config.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
-    "test:api": "firebase emulators:exec --only firestore,auth --project demo-studyfocus \"npm run test:emulator -w apps/web\""
+    "test:api": "firebase emulators:exec --only firestore,auth --project demo-studyfocus \"npm run test:emulator -w apps/web\"",
+    "test:e2e": "npm run build:extension && firebase emulators:exec --only firestore,auth --project demo-studyfocus \"tsx tests/e2e/extension.e2e.ts\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -35,6 +36,7 @@
     "firebase-admin": "^14.7.0",
     "firebase-tools": "^16.0.1",
     "globals": "^17.15.0",
+    "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",

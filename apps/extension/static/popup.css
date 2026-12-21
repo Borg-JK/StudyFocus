@@ -1,0 +1,99 @@
+body {
+  width: 320px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.top img {
+  image-rendering: pixelated;
+}
+
+.brand {
+  font-size: 18px;
+}
+
+.status {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+main {
+  padding: 12px 14px 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.session {
+  padding: 14px;
+  text-align: center;
+}
+
+.session .meta {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.clock {
+  margin: 10px 0 2px;
+  font-size: 46px;
+  line-height: 1;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.stats div {
+  padding-top: 10px;
+}
+
+.stats strong {
+  display: block;
+  font-size: 18px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.leisure {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.leisure li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+
+.leisure li:first-child {
+  border-top: 0;
+}
+
+.empty {
+  padding: 16px 14px;
+  text-align: center;
+}
+
+.empty p {
+  margin: 4px 0 12px;
+}

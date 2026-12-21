@@ -40,7 +40,19 @@ const manifest = {
       run_at: 'document_start',
     },
   ],
-  web_accessible_resources: [{ resources: ['blocked.html'], matches: ['<all_urls>'] }],
+  web_accessible_resources: [
+    {
+      resources: [
+        'blocked.html',
+        'blocked.js',
+        'ui.css',
+        'blocked.css',
+        'icon16.png',
+        'icon48.png',
+      ],
+      matches: ['<all_urls>'],
+    },
+  ],
 };
 
 const common: BuildOptions = {

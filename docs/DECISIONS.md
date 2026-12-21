@@ -43,3 +43,17 @@ Choices made where the spec was silent, ambiguous or impossible as written. Newe
 - **Stats count actual study time**, including time in a fixed session that later fails.
 - **Content on the server comes from `config/*`** (seeded by `npm run seed`), cached for 60 s, with the bundled content as fallback. The curve shape in the engine always uses the bundled values.
 - **API tests** (`npm run test:api`) run the real route handlers against the Firestore and Auth emulators with a faked clock.
+
+## Extension (phase 4)
+
+- **Built with esbuild** from a small `build.ts`, which also writes `manifest.json` and draws the icons. No framework: the popup and block page build their DOM with `textContent`, so user-entered labels can never be read as HTML.
+- **Host permission is `<all_urls>`.** Block lists are user-edited, so the extension can't know the sites ahead of time. Asking for each new domain at runtime would let a user dodge a block by declining.
+- **App URLs are baked in at build time** (`http://localhost:3000`, plus `STUDYFOCUS_APP_URL`). Only those origins can pair the extension or nudge it to sync, and the token is only ever sent to the origin that paired it.
+- **Pairing goes through a content script** on the app's origin (`window.postMessage` → `chrome.runtime.sendMessage`), not `externally_connectable`, so the production URL doesn't need a fixed extension ID.
+- **The website nudges the extension** (`session-changed`) after a start, stop or break, so blocking turns on within a second. The 30 s poll is the fallback.
+- **Open tabs on a blocked site are redirected when a session starts**, with `?nv=1`, and that redirect is never a violation. Only navigating to a blocked site counts. Repeat loads of the same URL within 10 s count once.
+- **Leisure metering counts seconds while a leisure site is the active tab of the focused window** and the screen isn't locked. Usage is sent in batches with an id, so a retried batch isn't counted twice. When local time runs out, a one-shot alarm re-applies the rules and the open tab goes to the block page.
+- **During a break the extension checks for input** with `chrome.idle.queryState(30)` once a minute, after a 45 s grace period. Activity ends the break. The 15-minute idle detection still runs outside breaks.
+- **A 401 from the API unpairs the extension** (the token was revoked on the website) and clears all blocking rules.
+- **Buying screen time happens on the website** (Bank → Screen time). The popup and block page link there and don't spend coins themselves.
+- **End-to-end test** (`npm run test:e2e`): Playwright's Chromium with the built extension, `next dev` and the emulators. It covers pairing, leisure blocking, session blocking with a violation, the app staying reachable, the popup, stopping, buying time, and redirecting open tabs without a violation. Heartbeat crediting is covered by the API tests with a faked clock, not here.
