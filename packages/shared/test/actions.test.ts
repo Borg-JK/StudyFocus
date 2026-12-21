@@ -76,6 +76,13 @@ function effort(mw: MemberWorld, amount: number) {
   return ledger;
 }
 
+/** Study minutes with no effort, which is what moves gathering. */
+function studyMinutes(mw: MemberWorld, minutes: number) {
+  const ledger: LedgerDraft[] = [];
+  applyEffort(mw, 0, idx, ledger, null, minutes);
+  return ledger;
+}
+
 const firstOf = (mw: MemberWorld, type: string) => mw.village.objects.find((o) => o.type === type)!;
 
 /** An empty owned land tile in the start plot's clearing. */
@@ -96,20 +103,27 @@ describe('gathering', () => {
     expect(code(() => act(mw, { type: 'gather', objectId: tree.id }))).toBe('cannot_afford');
   });
 
-  it('charges coins, then yields wood once effort is done', () => {
+  it('charges coins, then yields wood after an hour of study', () => {
     const mw = member({ tools: ['axe'] });
     const tree = firstOf(mw, 'tree');
     const res = act(mw, { type: 'gather', objectId: tree.id });
     expect(mw.wallet.coins).toBe(47);
     expect(res.ledger[0]).toMatchObject({ reason: 'action', coins: -3 });
     expect(code(() => act(mw, { type: 'gather', objectId: tree.id }))).toBe('busy');
-    effort(mw, 7);
+    // Effort from the coin curve doesn't move it; study minutes do.
+    effort(mw, 500);
+    studyMinutes(mw, 59);
     expect(mw.wallet.inventory.wood ?? 0).toBe(0);
-    const ledger = effort(mw, 1);
+    const ledger = studyMinutes(mw, 1);
     expect(mw.wallet.inventory.wood).toBe(3);
     expect(mw.wallet.counters.chop).toBe(1);
     expect(mw.village.objects.some((o) => o.id === tree.id)).toBe(false);
     expect(ledger[0]).toMatchObject({ reason: 'job-complete', items: { wood: 3 } });
+  });
+
+  it('takes 30 minutes for a bush and 60 for a tree', () => {
+    expect(idx.nature.bush?.minutes).toBe(30);
+    expect(idx.nature.tree?.minutes).toBe(60);
   });
 });
 

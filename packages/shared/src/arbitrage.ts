@@ -52,10 +52,11 @@ export function unitCosts(
   const bankPrice = content.bank.sells[itemId];
   if (bankPrice !== undefined) options.push({ coins: bankPrice, effort: 0 });
 
-  for (const n of content.nature) {
+  for (const n of Object.values(idx.nature)) {
     if (!n.yields[itemId]) continue;
     const units = total(n.yields);
-    options.push({ coins: n.coins / units, effort: n.effort / units });
+    // Gathering is timed in minutes; in effort terms that's minutes at the reference rate.
+    options.push({ coins: n.coins / units, effort: (n.minutes * referenceRate(idx)) / units });
   }
 
   const cropSpeed = 1 + content.economy.wellCropBonus;

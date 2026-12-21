@@ -279,14 +279,15 @@ export function applyAction(
           kind: 'gather',
           refId: def.id,
           objectId: obj.id,
-          effortRequired: def.effort,
+          effortRequired: def.minutes,
+          unit: 'minutes',
           coinsSpent: def.coins,
           usesSlot: false,
         },
         ctx,
         ledger,
       );
-      return done(`${def.action} started. It finishes with ${def.effort} effort from study time.`);
+      return done(`${def.action} started. It's done after ${def.minutes} minutes of study.`);
     }
 
     case 'build': {

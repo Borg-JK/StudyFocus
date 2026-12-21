@@ -31,7 +31,8 @@ export interface NatureDef {
   action: string;
   tool: string;
   coins: number;
-  effort: number;
+  /** Study minutes to clear it. Counted in plain minutes, not effort, so it's easy to plan. */
+  minutes: number;
   yields: ItemBag;
 }
 
@@ -141,12 +142,19 @@ export interface ContentIndex {
   quests: Record<string, QuestDef>;
 }
 
+/** Config docs seeded before nature took minutes have none: use the bundled value. */
+function withMinutes(n: NatureDef): NatureDef {
+  if (typeof n.minutes === 'number' && n.minutes > 0) return n;
+  const bundled = (natureJson as unknown as NatureDef[]).find((b) => b.id === n.id);
+  return { ...n, minutes: bundled?.minutes ?? 30 };
+}
+
 export function indexContent(content: GameContent): ContentIndex {
   return {
     content,
     items: index(content.items),
     tools: index(content.tools),
-    nature: index(content.nature),
+    nature: index(content.nature.map(withMinutes)),
     crops: index(content.crops),
     buildings: index(content.buildings),
     recipes: index(content.recipes),

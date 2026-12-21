@@ -227,6 +227,8 @@ function creditWindow(world: World, uid: string, reported: MemberActivity, endMs
     m.curveSeconds = round2(m.curveSeconds + activeSec);
     m.activeSeconds = round2(m.activeSeconds + activeSec);
     m.effort = round2(m.effort + earned);
+    // Gathering counts study minutes; hobby activities count at their coin multiplier.
+    const studyMinutes = (activeSec / 60) * session.modeMultiplier;
     addStudyTime(mw.stats, activeSec, b, mw.timezone);
     mw.wallet.counters.studyMinutes = round2(
       (mw.wallet.counters.studyMinutes ?? 0) + activeSec / 60,
@@ -245,10 +247,10 @@ function creditWindow(world: World, uid: string, reported: MemberActivity, endMs
         note: `${Math.round(activeSec)} s at ${rate(t0, session.modeMultiplier).toFixed(2)}/min`,
         sessionId: session.id,
       });
-      applyEffort(mw, earned, idx, world.ledger, session.id);
+      applyEffort(mw, earned, idx, world.ledger, session.id, studyMinutes);
     } else {
       m.coins = round2(m.coins + earned);
-      escrowEffort(m, mw, earned, idx);
+      escrowEffort(m, mw, earned, idx, studyMinutes);
     }
   }
 

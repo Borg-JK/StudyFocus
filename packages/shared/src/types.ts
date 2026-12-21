@@ -148,6 +148,8 @@ export interface Job {
   objectId?: string;
   effortDone: number;
   effortRequired: number;
+  /** "minutes": progress is study minutes (gathering), not effort from the coin curve. */
+  unit?: 'minutes';
   /** Coins spent to start the job (lost if a fixed session fails while it was started). */
   coinsSpent: number;
   startedAtMs: number;

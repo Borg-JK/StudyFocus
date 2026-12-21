@@ -433,6 +433,28 @@ describe('village actions', () => {
     expect(v.jobs).toHaveLength(1);
     expect((await wallet(carol.uid)).coins).toBe(494);
   });
+
+  it('finishes chopping a tree after an hour of study, not before', async () => {
+    resetClock();
+    const v0 = await village(carol.uid);
+    const job = v0.jobs[0]!;
+    expect(job.unit).toBe('minutes');
+    expect(job.effortRequired).toBe(60);
+    const s = await call<{ sessionId: string }>(start.POST, carol.idToken, {
+      type: 'unlimited',
+      mode: { kind: 'study' },
+    });
+    for (let i = 0; i < 59; i++) {
+      advance(MIN);
+      await call(hb.POST, carolExt, { state: 'active' });
+    }
+    expect((await village(carol.uid)).jobs.some((j) => j.id === job.id)).toBe(true);
+    advance(MIN);
+    await call(hb.POST, carolExt, { state: 'active' });
+    expect((await village(carol.uid)).jobs.some((j) => j.id === job.id)).toBe(false);
+    expect((await wallet(carol.uid)).inventory.wood).toBe(3);
+    await call(stop.POST, carol.idToken, { sessionId: s.data.sessionId });
+  });
 });
 
 describe('friends, gifts, sales and group sessions', () => {

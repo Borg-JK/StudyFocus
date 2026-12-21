@@ -240,18 +240,27 @@ export function applyEffort(
   idx: ContentIndex,
   ledger: LedgerDraft[],
   sessionId: string | null,
+  minutes = 0,
 ): void {
-  if (effort <= 0) return;
+  if (effort <= 0 && minutes <= 0) return;
   for (const job of activeJobs(mw.village, mw.wallet)) {
     job.effortDone = round2(
-      Math.min(
-        job.effortRequired,
-        job.effortDone + effort * effortMultiplier(job, mw.village, idx),
-      ),
+      Math.min(job.effortRequired, job.effortDone + progressFor(job, effort, minutes, mw, idx)),
     );
     if (job.effortDone >= job.effortRequired - 1e-9) completeJob(mw, job, idx, ledger, sessionId);
   }
-  for (const obj of producers(mw.village, idx)) produce(mw, obj.id, effort, idx);
+  if (effort > 0) for (const obj of producers(mw.village, idx)) produce(mw, obj.id, effort, idx);
+}
+
+/** How far a job moves: study minutes for gathering, effort (with bonuses) for the rest. */
+function progressFor(
+  job: Job,
+  effort: number,
+  minutes: number,
+  mw: MemberWorld,
+  idx: ContentIndex,
+): number {
+  return job.unit === 'minutes' ? minutes : effort * effortMultiplier(job, mw.village, idx);
 }
 
 /** Fixed sessions: effort is held per job (and per producer) until the session completes. */
@@ -260,12 +269,13 @@ export function escrowEffort(
   mw: MemberWorld,
   effort: number,
   idx: ContentIndex,
+  minutes = 0,
 ): void {
-  if (effort <= 0) return;
+  if (effort <= 0 && minutes <= 0) return;
   for (const job of activeJobs(mw.village, mw.wallet)) {
     const held = member.escrowEffort[job.id] ?? 0;
     const room = Math.max(0, job.effortRequired - job.effortDone - held);
-    const add = Math.min(room, effort * effortMultiplier(job, mw.village, idx));
+    const add = Math.min(room, progressFor(job, effort, minutes, mw, idx));
     if (add > 0) member.escrowEffort[job.id] = round2(held + add);
   }
   for (const obj of producers(mw.village, idx)) {

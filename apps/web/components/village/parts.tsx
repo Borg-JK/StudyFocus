@@ -20,12 +20,15 @@ export function CostLine({
   items = {},
   tool,
   effort,
+  minutes,
 }: {
   wallet: Wallet;
   coins?: number;
   items?: ItemBag;
   tool?: string;
   effort?: number;
+  /** Plain study minutes (gathering). */
+  minutes?: number;
 }) {
   const parts: React.ReactNode[] = [];
   if (tool) {
@@ -72,6 +75,13 @@ export function CostLine({
       </span>,
     );
   }
+  if (minutes) {
+    parts.push(
+      <span key="minutes" className="text-ink-3">
+        {formatMinutes(minutes)} of study
+      </span>,
+    );
+  }
   if (!parts.length) return <span className="text-ink-3">Free</span>;
   return <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">{parts}</span>;
 }
@@ -96,7 +106,9 @@ export function JobProgress({ job, escrow }: { job: Job; escrow: Record<string, 
         <span className="bg-[#d8ab45]" style={{ width: `${held * 100}%` }} />
       </div>
       <p className="hint mt-1 tabular">
-        {Math.floor(job.effortDone + (escrow[job.id] ?? 0))} of {job.effortRequired} effort
+        {job.unit === 'minutes'
+          ? `${formatMinutes(Math.floor(job.effortDone + (escrow[job.id] ?? 0)))} of ${formatMinutes(job.effortRequired)} studied`
+          : `${Math.floor(job.effortDone + (escrow[job.id] ?? 0))} of ${job.effortRequired} effort`}
         {held > 0 ? ' · the gold part lands when your fixed session ends' : ''}
       </p>
     </div>

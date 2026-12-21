@@ -176,7 +176,7 @@ export function SelectionPanel({
               ))}
             </p>
             <div className="mt-3">
-              <CostLine wallet={wallet} coins={def.coins} tool={def.tool} effort={def.effort} />
+              <CostLine wallet={wallet} coins={def.coins} tool={def.tool} minutes={def.minutes} />
             </div>
             <button
               type="button"
