@@ -2,20 +2,12 @@
 
 import { X } from 'lucide-react';
 import { useState } from 'react';
-import { normalizeDomain } from '@studyfocus/shared';
+import { extractDomains } from '@studyfocus/shared';
 
-/** Splits pasted or typed text into domains. Full links work: "https://www.x.com/a?b" → "x.com". */
-function parseSites(text: string): { sites: string[]; bad: string[] } {
-  const sites: string[] = [];
-  const bad: string[] = [];
-  for (const part of text.split(/[\s,;]+/).filter(Boolean)) {
-    const d = normalizeDomain(part);
-    if (d) {
-      if (!sites.includes(d)) sites.push(d);
-    } else bad.push(part.length > 40 ? `${part.slice(0, 40)}…` : part);
-  }
-  return { sites, bad };
-}
+const names = (list: string[]) =>
+  list.length <= 2
+    ? list.join(' and ')
+    : `${list.slice(0, 2).join(', ')} and ${list.length - 2} more`;
 
 /** Site chips with an add field that takes typed domains or pasted links, one or many at once. */
 export function DomainListEditor({
@@ -25,6 +17,7 @@ export function DomainListEditor({
   emptyText = 'Nothing here yet.',
   disabled,
   max = 200,
+  covered,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
@@ -32,18 +25,29 @@ export function DomainListEditor({
   emptyText?: string;
   disabled?: boolean;
   max?: number;
+  /** Sites handled elsewhere (the general list): not added here; `take` gets them instead. */
+  covered?: { sites: string[]; take: (sites: string[]) => void; note: string };
 }) {
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
 
   function add(text: string): boolean {
-    const { sites, bad } = parseSites(text);
-    const fresh = sites.filter((d) => !value.includes(d));
+    const { sites, bad } = extractDomains(text);
+    const elsewhere = sites.filter((d) => covered?.sites.includes(d));
+    const rest = sites.filter((d) => !elsewhere.includes(d));
+    const already = rest.filter((d) => value.includes(d));
+    const fresh = rest.filter((d) => !value.includes(d));
     const room = Math.max(0, max - value.length);
     const added = fresh.slice(0, room);
     if (added.length) onChange([...value, ...added]);
+    if (elsewhere.length) covered?.take(elsewhere);
+
+    // Every paste says what happened, so a link never seems to vanish.
     const notes: string[] = [];
-    if (added.length > 1) notes.push(`Added ${added.length} sites.`);
+    if (added.length) notes.push(`Added ${names(added)}.`);
+    if (already.length)
+      notes.push(`${names(already)} ${already.length === 1 ? 'is' : 'are'} already on the list.`);
+    if (elsewhere.length) notes.push(`${names(elsewhere)}: ${covered?.note}`);
     if (fresh.length > added.length) notes.push(`The list is full at ${max}.`);
     if (bad.length)
       notes.push(

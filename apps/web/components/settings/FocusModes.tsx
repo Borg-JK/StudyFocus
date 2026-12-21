@@ -231,6 +231,11 @@ function ActivityDialog({
               value={blocklist}
               onChange={setBlocklist}
               emptyText="Sites to block in this activity but not in plain Study. Paste links here."
+              covered={{
+                sites: general,
+                take: (sites) => setSkip((prev) => prev.filter((d) => !sites.includes(d))),
+                note: 'on your general list, so it’s switched on above.',
+              }}
             />
           ) : (
             <DomainListEditor

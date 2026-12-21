@@ -4,6 +4,7 @@ import {
   canBuyBlock,
   hostMatches,
   isoWeekOfDay,
+  extractDomains,
   normalizeDomain,
   parseYoutubeRef,
   planPriceChange,
@@ -48,6 +49,20 @@ describe('domains', () => {
     expect(normalizeDomain('web.whatsapp.com')).toBe('web.whatsapp.com');
     expect(normalizeDomain('localhost')).toBeNull();
     expect(normalizeDomain('not a domain')).toBeNull();
+  });
+  it('reads links the way people copy them', () => {
+    expect(normalizeDomain('<https://www.reddit.com/r/x>')).toBe('reddit.com');
+    expect(normalizeDomain('"nu.nl"')).toBe('nu.nl');
+    expect(normalizeDomain('(see x.com).')).toBeNull();
+    expect(normalizeDomain('x.com).')).toBe('x.com');
+    expect(normalizeDomain('https://user:pw@mail.example.com:8080/a')).toBe('mail.example.com');
+    expect(normalizeDomain('https://münchen.de/')).toBe('xn--mnchen-3ya.de');
+    expect(
+      extractDomains('[Reddit](https://reddit.com/r/a) and https://www.nu.nl, x.com\nhello').sites,
+    ).toEqual(['reddit.com', 'nu.nl', 'x.com']);
+    expect(extractDomains('[Reddit](https://reddit.com/r/a) and hello').bad).toEqual([]);
+    expect(extractDomains('reddit').bad).toEqual(['reddit']);
+    expect(extractDomains('see reddit.c0m').bad).toEqual(['reddit.c0m']);
   });
   it('matches subdomains but not lookalikes', () => {
     expect(hostMatches('m.youtube.com', 'youtube.com')).toBe(true);

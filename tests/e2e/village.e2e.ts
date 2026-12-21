@@ -57,7 +57,10 @@ export async function villageSuite() {
   });
 
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
   page.on('pageerror', (err) => console.log(`    [page error] ${err.message}`));
   watchPage(page);
   try {
@@ -230,6 +233,28 @@ export async function villageSuite() {
       await waitFor(async () => (await wallet(user.uid)).questsClaimed.first_tool, 'quest claimed');
       assert((await wallet(user.uid)).coins === before + 15, 'reward not paid');
       await shot(page, 'quests');
+    });
+
+    await check('pastes links into the block list and says what happened', async () => {
+      const paste = async (text: string) => {
+        await page.evaluate((t) => navigator.clipboard.writeText(t), text);
+        await page.keyboard.press('ControlOrMeta+V');
+      };
+      await page.goto(`${APP}/settings`);
+      const field = page.getByLabel('Add a site or paste links').first();
+      const note = page.locator('#blocking form + p');
+      await field.click();
+      await paste('[News](https://www.nu.nl/net-binnen) <https://chatgpt.com/c/1>');
+      await note.filter({ hasText: 'Added nu.nl and chatgpt.com.' }).waitFor();
+      await waitFor(async () => {
+        const list = (await db.doc(`users/${user.uid}/settings/main`).get()).get(
+          'distractionSites',
+        ) as string[] | undefined;
+        return list?.includes('nu.nl') && list.includes('chatgpt.com');
+      }, 'pasted sites saved');
+      await field.click();
+      await paste('https://www.nu.nl/');
+      await note.filter({ hasText: 'nu.nl is already on the list.' }).waitFor();
     });
 
     await check('fits a phone screen', async () => {
