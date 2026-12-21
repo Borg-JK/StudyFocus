@@ -24,8 +24,8 @@ export function Qty({
         const n = Math.floor(Number(e.target.value));
         onChange(Number.isFinite(n) ? Math.max(1, Math.min(max, n)) : 1);
       }}
-      className="field px-2 text-center tabular"
-      style={{ width: '4.5rem', height: '2rem' }}
+      className="field text-center tabular"
+      style={{ width: '4.5rem', height: '2rem', padding: '0 0.5rem' }}
     />
   );
 }

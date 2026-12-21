@@ -105,8 +105,8 @@ export function ItemPicker({
                 else delete next[id];
                 onChange(next);
               }}
-              className="field px-2 text-center tabular"
-              style={{ width: '4.5rem', height: '2rem' }}
+              className="field text-center tabular"
+              style={{ width: '4.5rem', height: '2rem', padding: '0 0.5rem' }}
             />
           </li>
         );

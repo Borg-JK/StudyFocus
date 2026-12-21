@@ -170,7 +170,8 @@ function ProfileStep() {
           </span>
           <input
             id="username"
-            className="field pl-7"
+            className="field"
+            style={{ paddingLeft: '1.75rem' }}
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
