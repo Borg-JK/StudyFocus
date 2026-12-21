@@ -1,0 +1,38 @@
+[
+  {
+    "id": "tree",
+    "name": "Tree",
+    "action": "Chop",
+    "tool": "axe",
+    "coins": 3,
+    "effort": 8,
+    "yields": { "wood": 3 }
+  },
+  {
+    "id": "rock",
+    "name": "Rock",
+    "action": "Mine",
+    "tool": "pickaxe",
+    "coins": 3,
+    "effort": 12,
+    "yields": { "stone": 3 }
+  },
+  {
+    "id": "ore_rock",
+    "name": "Rusty rock",
+    "action": "Mine",
+    "tool": "pickaxe",
+    "coins": 5,
+    "effort": 20,
+    "yields": { "iron_ore": 2, "stone": 1 }
+  },
+  {
+    "id": "bush",
+    "name": "Bush",
+    "action": "Cut",
+    "tool": "sickle",
+    "coins": 1,
+    "effort": 5,
+    "yields": { "fiber": 2 }
+  }
+]

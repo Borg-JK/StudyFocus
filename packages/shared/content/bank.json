@@ -1,0 +1,32 @@
+{
+  "sells": {
+    "axe": 40,
+    "pickaxe": 60,
+    "hoe": 30,
+    "sickle": 30,
+    "hammer": 50,
+    "saw": 50,
+    "wheat_seeds": 4,
+    "carrot_seeds": 6,
+    "pumpkin_seeds": 10,
+    "wood": 6,
+    "stone": 6,
+    "fiber": 4
+  },
+  "buys": {
+    "plank": 2,
+    "stone_brick": 1,
+    "rope": 1,
+    "flour": 4,
+    "iron_bar": 5,
+    "bread": 9,
+    "carrot_soup": 6,
+    "pumpkin_pie": 12,
+    "chair": 6,
+    "table": 14,
+    "fence": 2,
+    "lamp_post": 7,
+    "flower_pot": 2,
+    "bench": 8
+  }
+}

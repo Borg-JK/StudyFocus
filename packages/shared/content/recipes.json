@@ -1,0 +1,139 @@
+[
+  {
+    "id": "plank",
+    "name": "Plank",
+    "inputs": { "wood": 2 },
+    "outputs": { "plank": 1 },
+    "coins": 0,
+    "effort": 6,
+    "tool": "saw"
+  },
+  {
+    "id": "plank_bundle",
+    "name": "Plank bundle",
+    "inputs": { "wood": 5 },
+    "outputs": { "plank": 3 },
+    "coins": 0,
+    "effort": 10,
+    "station": "sawmill"
+  },
+  {
+    "id": "rope",
+    "name": "Rope",
+    "inputs": { "fiber": 3 },
+    "outputs": { "rope": 1 },
+    "coins": 0,
+    "effort": 4
+  },
+  {
+    "id": "stone_brick",
+    "name": "Stone brick",
+    "inputs": { "stone": 2 },
+    "outputs": { "stone_brick": 1 },
+    "coins": 0,
+    "effort": 8,
+    "station": "workshop",
+    "tool": "hammer"
+  },
+  {
+    "id": "flour",
+    "name": "Flour",
+    "inputs": { "wheat": 3 },
+    "outputs": { "flour": 1 },
+    "coins": 0,
+    "effort": 6,
+    "station": "workshop"
+  },
+  {
+    "id": "iron_bar",
+    "name": "Iron bar",
+    "inputs": { "iron_ore": 2, "wood": 1 },
+    "outputs": { "iron_bar": 1 },
+    "coins": 0,
+    "effort": 15,
+    "station": "workshop"
+  },
+  {
+    "id": "bread",
+    "name": "Bread",
+    "inputs": { "flour": 2 },
+    "outputs": { "bread": 1 },
+    "coins": 0,
+    "effort": 10,
+    "station": "house"
+  },
+  {
+    "id": "carrot_soup",
+    "name": "Carrot soup",
+    "inputs": { "carrot": 3 },
+    "outputs": { "carrot_soup": 1 },
+    "coins": 0,
+    "effort": 8,
+    "station": "house"
+  },
+  {
+    "id": "pumpkin_pie",
+    "name": "Pumpkin pie",
+    "inputs": { "pumpkin": 1, "flour": 1, "honey": 1 },
+    "outputs": { "pumpkin_pie": 1 },
+    "coins": 0,
+    "effort": 15,
+    "station": "house"
+  },
+  {
+    "id": "chair",
+    "name": "Chair",
+    "inputs": { "plank": 3 },
+    "outputs": { "chair": 1 },
+    "coins": 0,
+    "effort": 12,
+    "station": "workshop",
+    "tool": "saw"
+  },
+  {
+    "id": "table",
+    "name": "Table",
+    "inputs": { "plank": 4, "iron_bar": 1 },
+    "outputs": { "table": 1 },
+    "coins": 0,
+    "effort": 20,
+    "station": "workshop",
+    "tool": "saw"
+  },
+  {
+    "id": "fence",
+    "name": "Fence",
+    "inputs": { "plank": 2 },
+    "outputs": { "fence": 2 },
+    "coins": 0,
+    "effort": 4,
+    "station": "workshop"
+  },
+  {
+    "id": "lamp_post",
+    "name": "Lamp post",
+    "inputs": { "iron_bar": 1, "stone_brick": 1 },
+    "outputs": { "lamp_post": 1 },
+    "coins": 0,
+    "effort": 10,
+    "station": "workshop"
+  },
+  {
+    "id": "flower_pot",
+    "name": "Flower pot",
+    "inputs": { "stone_brick": 1, "fiber": 1 },
+    "outputs": { "flower_pot": 1 },
+    "coins": 0,
+    "effort": 6,
+    "station": "workshop"
+  },
+  {
+    "id": "bench",
+    "name": "Bench",
+    "inputs": { "plank": 3, "rope": 1 },
+    "outputs": { "bench": 1 },
+    "coins": 0,
+    "effort": 10,
+    "station": "workshop"
+  }
+]

@@ -11,3 +11,17 @@ Choices made where the spec was silent, ambiguous or impossible as written. Newe
 - **Extension bundler: esbuild** (the spec allows it). Content scripts must be classic scripts, which is awkward with Vite's shared-chunk output.
 - **Extension icons are generated** at build time from a 16×16 pixel design in `apps/extension/icon.ts`, so no binary icons live in git.
 - **Work happens on branch `studyfocus-v1`**, one commit per phase. Nothing is pushed.
+
+## Profile, settings and leisure (phase 2)
+
+- **Onboarding is done when `users/{uid}` and `wallets/{uid}` both exist.** `POST /api/onboarding/complete` creates the wallet (50 coins), the starting village and the stats doc in one transaction. It's idempotent.
+- **Settings layout:** `users/{uid}/settings/main` holds the distraction list, YouTube allowlist, timezone and UI prefs. Each focus mode is its own doc `settings/fm_<id>`, so the rules can lock its category.
+- **Leisure prices live in the wallet** (server-owned), not in settings. Otherwise the client could skip the 7-day wait on cheaper prices.
+- **What counts as "looser":** a lower price per minute (coins ÷ block minutes), a higher daily cap, or removing a leisure site. A mixed edit is split: the stricter part applies now, the looser part waits. A new edit to the same site replaces its earlier pending price change. Cancelling a pending change applies at once, since it's stricter.
+- **Domains of an existing leisure site can't be edited.** Add a new site or remove one (removal waits 7 days).
+- **The daily cap limits use and holding:** you can buy a block only if used today + current balance + the new block fit within the cap. Unused balance carries over to the next day.
+- **Leisure prices are entered in study hours** (step 0.25 h) and stored as coins (×100).
+- **Coins are stored with two decimals.** Per-minute earnings are fractional. The UI shows whole coins, rounded down.
+- **UI libraries** (from `pick-ui-library`): Sonner for toasts, NumberFlow for coin counts, base-ui for dialogs and menus, zustand for client state, clsx for class names. Two picks are outside the list: zod for API input validation and lucide-react for icons.
+- **Light theme only** for v1. The palette is warm paper, ink and moss, with Instrument Serif/Sans and Silkscreen for small pixel labels.
+- **Rules tests run on the Firestore emulator** (`npm run test:rules`, needs Java). They are not part of `npm test`, so the default test run doesn't need Java.

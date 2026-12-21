@@ -1,0 +1,125 @@
+[
+  { "id": "wood", "name": "Wood", "category": "resource", "description": "From chopped trees." },
+  {
+    "id": "stone",
+    "name": "Stone",
+    "category": "resource",
+    "description": "From rocks and the quarry."
+  },
+  {
+    "id": "iron_ore",
+    "name": "Iron ore",
+    "category": "resource",
+    "description": "Found in rusty rocks."
+  },
+  { "id": "fiber", "name": "Fiber", "category": "resource", "description": "Cut from bushes." },
+  {
+    "id": "wheat",
+    "name": "Wheat",
+    "category": "resource",
+    "description": "Grown on a farm plot."
+  },
+  {
+    "id": "carrot",
+    "name": "Carrot",
+    "category": "resource",
+    "description": "Grown on a farm plot."
+  },
+  {
+    "id": "pumpkin",
+    "name": "Pumpkin",
+    "category": "resource",
+    "description": "Grown on a farm plot. Slow."
+  },
+  {
+    "id": "honey",
+    "name": "Honey",
+    "category": "resource",
+    "description": "Made by a beehive while you study."
+  },
+
+  {
+    "id": "wheat_seeds",
+    "name": "Wheat seeds",
+    "category": "seed",
+    "description": "Plant on a farm plot."
+  },
+  {
+    "id": "carrot_seeds",
+    "name": "Carrot seeds",
+    "category": "seed",
+    "description": "Plant on a farm plot."
+  },
+  {
+    "id": "pumpkin_seeds",
+    "name": "Pumpkin seeds",
+    "category": "seed",
+    "description": "Plant on a farm plot."
+  },
+
+  {
+    "id": "plank",
+    "name": "Plank",
+    "category": "crafted",
+    "description": "Sawn wood for building."
+  },
+  {
+    "id": "stone_brick",
+    "name": "Stone brick",
+    "category": "crafted",
+    "description": "Cut stone for building."
+  },
+  { "id": "rope", "name": "Rope", "category": "crafted", "description": "Twisted fiber." },
+  { "id": "flour", "name": "Flour", "category": "crafted", "description": "Ground wheat." },
+  { "id": "iron_bar", "name": "Iron bar", "category": "crafted", "description": "Smelted ore." },
+  { "id": "bread", "name": "Bread", "category": "crafted", "description": "A plain loaf." },
+  {
+    "id": "carrot_soup",
+    "name": "Carrot soup",
+    "category": "crafted",
+    "description": "Warm and orange."
+  },
+  {
+    "id": "pumpkin_pie",
+    "name": "Pumpkin pie",
+    "category": "crafted",
+    "description": "Takes a while. Worth it."
+  },
+  {
+    "id": "chair",
+    "name": "Chair",
+    "category": "crafted",
+    "description": "Furniture. Sells to the bank or a friend."
+  },
+  {
+    "id": "table",
+    "name": "Table",
+    "category": "crafted",
+    "description": "Furniture with iron fittings."
+  },
+
+  {
+    "id": "fence",
+    "name": "Fence",
+    "category": "decoration",
+    "description": "Place it anywhere on your land."
+  },
+  {
+    "id": "lamp_post",
+    "name": "Lamp post",
+    "category": "decoration",
+    "description": "Place it anywhere on your land."
+  },
+  {
+    "id": "flower_pot",
+    "name": "Flower pot",
+    "category": "decoration",
+    "description": "Place it anywhere on your land."
+  },
+  {
+    "id": "bench",
+    "name": "Bench",
+    "category": "decoration",
+    "description": "Place it anywhere on your land."
+  }
+]

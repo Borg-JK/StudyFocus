@@ -1,0 +1,8 @@
+[
+  { "id": "axe", "name": "Axe", "description": "Chop trees for wood." },
+  { "id": "pickaxe", "name": "Pickaxe", "description": "Break rocks for stone and ore." },
+  { "id": "hoe", "name": "Hoe", "description": "Lay out farm plots and plant seeds." },
+  { "id": "sickle", "name": "Sickle", "description": "Cut bushes for fiber." },
+  { "id": "hammer", "name": "Hammer", "description": "Needed for every building." },
+  { "id": "saw", "name": "Saw", "description": "Needed to make planks and furniture." }
+]

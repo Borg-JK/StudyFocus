@@ -1,0 +1,98 @@
+[
+  {
+    "id": "first_tool",
+    "title": "Tool up",
+    "text": "Buy any tool from the bank.",
+    "counter": "toolsBought",
+    "target": 1,
+    "reward": { "coins": 15, "items": {} }
+  },
+  {
+    "id": "first_hour",
+    "title": "First hour",
+    "text": "Study for 60 minutes in total.",
+    "counter": "studyMinutes",
+    "target": 60,
+    "reward": { "coins": 40, "items": {} }
+  },
+  {
+    "id": "timber",
+    "title": "Timber",
+    "text": "Chop 3 trees.",
+    "counter": "chop",
+    "target": 3,
+    "reward": { "coins": 25, "items": {} }
+  },
+  {
+    "id": "stonework",
+    "title": "Stonework",
+    "text": "Break 3 rocks.",
+    "counter": "mine",
+    "target": 3,
+    "reward": { "coins": 25, "items": {} }
+  },
+  {
+    "id": "committed",
+    "title": "Committed",
+    "text": "Finish a fixed session.",
+    "counter": "fixedCompleted",
+    "target": 1,
+    "reward": { "coins": 50, "items": {} }
+  },
+  {
+    "id": "green_thumb",
+    "title": "Green thumb",
+    "text": "Harvest 5 crops.",
+    "counter": "harvest",
+    "target": 5,
+    "reward": { "coins": 30, "items": { "carrot_seeds": 4 } }
+  },
+  {
+    "id": "a_roof",
+    "title": "A roof",
+    "text": "Turn your tent into a hut.",
+    "counter": "build:hut",
+    "target": 1,
+    "reward": { "coins": 60, "items": {} }
+  },
+  {
+    "id": "bench_work",
+    "title": "Bench work",
+    "text": "Build a workshop.",
+    "counter": "build:workshop",
+    "target": 1,
+    "reward": { "coins": 40, "items": { "plank": 4 } }
+  },
+  {
+    "id": "maker",
+    "title": "Maker",
+    "text": "Craft 5 things.",
+    "counter": "craft",
+    "target": 5,
+    "reward": { "coins": 40, "items": {} }
+  },
+  {
+    "id": "more_room",
+    "title": "More room",
+    "text": "Buy a second plot of land.",
+    "counter": "plotsBought",
+    "target": 1,
+    "reward": { "coins": 80, "items": {} }
+  },
+  {
+    "id": "ten_hours",
+    "title": "Ten hours",
+    "text": "Study for 10 hours in total.",
+    "counter": "studyMinutes",
+    "target": 600,
+    "reward": { "coins": 150, "items": {} }
+  },
+  {
+    "id": "neighbour",
+    "title": "Good neighbour",
+    "text": "Send a friend a gift.",
+    "counter": "giftsSent",
+    "target": 1,
+    "reward": { "coins": 15, "items": {} }
+  }
+]

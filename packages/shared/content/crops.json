@@ -1,0 +1,17 @@
+[
+  { "id": "wheat", "name": "Wheat", "seed": "wheat_seeds", "effort": 40, "yields": { "wheat": 4 } },
+  {
+    "id": "carrot",
+    "name": "Carrots",
+    "seed": "carrot_seeds",
+    "effort": 60,
+    "yields": { "carrot": 4 }
+  },
+  {
+    "id": "pumpkin",
+    "name": "Pumpkins",
+    "seed": "pumpkin_seeds",
+    "effort": 100,
+    "yields": { "pumpkin": 2 }
+  }
+]
