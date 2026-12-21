@@ -42,5 +42,10 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "firebase-admin": {
+      "jwks-rsa": "^3.2.2"
+    }
   }
 }
