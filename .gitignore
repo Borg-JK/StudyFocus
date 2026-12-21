@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# builds
+.next/
+dist/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# env and secrets
+.env*
+!.env.example
+*firebase-adminsdk*.json
+service-account*.json
+
+# firebase emulator / logs
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+.firebase/
+
+# misc
+.DS_Store
+*.log
+coverage/
+.vercel
+.turbo

@@ -1,0 +1,175 @@
+rules_version = '2';
+
+// StudyFocus security contract (see docs/SPEC.md §2).
+// Clients may only write their profile, username, settings and friend requests.
+// Everything that touches the economy is written by the server (Admin SDK bypasses these rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isFriendOf(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid)/friends/$(request.auth.uid));
+    }
+
+    function validUsername(name) {
+      return name is string && name.matches('^[a-z0-9_]{3,20}$');
+    }
+
+    function validDisplayName(data) {
+      return data.displayName is string
+        && data.displayName.size() > 0
+        && data.displayName.size() <= 50;
+    }
+
+    function validPhoto(data) {
+      return !('photoURL' in data)
+        || data.photoURL == null
+        || (data.photoURL is string && data.photoURL.size() <= 500);
+    }
+
+    // ---- Profiles ---------------------------------------------------------
+
+    match /users/{uid} {
+      allow read: if signedIn();
+
+      // Created in one batch together with usernames/{username}.
+      allow create: if isUser(uid)
+        && request.resource.data.keys().hasAll(['username', 'displayName', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['username', 'displayName', 'photoURL', 'createdAt'])
+        && validUsername(request.resource.data.username)
+        && validDisplayName(request.resource.data)
+        && validPhoto(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid;
+
+      // The username is permanent; only the display name and photo can change.
+      allow update: if isUser(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL'])
+        && validDisplayName(request.resource.data)
+        && validPhoto(request.resource.data);
+
+      allow delete: if false;
+
+      // Settings: block lists, focus modes, YouTube allowlist, timezone, UI prefs.
+      // Doc ids: "main" for general settings, "fm_<id>" for one focus mode each.
+      match /settings/{doc} {
+        allow read: if isUser(uid);
+
+        allow create: if isUser(uid)
+          && (doc == 'main' || (doc.matches('^fm_[A-Za-z0-9]{1,40}$') && validFocusMode(request.resource.data)));
+
+        // A focus mode's category is fixed once created.
+        allow update: if isUser(uid)
+          && (doc == 'main'
+            || (doc.matches('^fm_[A-Za-z0-9]{1,40}$')
+              && validFocusMode(request.resource.data)
+              && request.resource.data.category == resource.data.category));
+
+        allow delete: if isUser(uid);
+      }
+
+      match /friends/{friendUid} {
+        allow read: if isUser(uid);
+        allow write: if false;
+      }
+    }
+
+    function validFocusMode(data) {
+      return data.keys().hasAll(['name', 'category', 'allowlist'])
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 40
+        && data.category in ['work', 'hobby']
+        && data.allowlist is list
+        && data.allowlist.size() <= 200;
+    }
+
+    match /usernames/{username} {
+      allow read: if signedIn();
+
+      // Only claimable while creating the profile, in the same batch.
+      allow create: if signedIn()
+        && validUsername(username)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == username;
+
+      allow update, delete: if false;
+    }
+
+    // ---- Friends ----------------------------------------------------------
+
+    match /friendRequests/{requestId} {
+      allow read: if signedIn()
+        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'createdAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && requestId == request.resource.data.from + '_' + request.resource.data.to
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.to))
+        && !exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(request.resource.data.to))
+        && !exists(/databases/$(database)/documents/friendRequests/$(request.resource.data.to + '_' + request.auth.uid));
+
+      // Accepting goes through POST /api/friends/accept. Declining or cancelling is a delete.
+      allow update: if false;
+      allow delete: if signedIn()
+        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    // ---- Server-owned economy and social data ---------------------------
+
+    match /wallets/{uid} {
+      allow read: if isUser(uid);
+      allow write: if false;
+    }
+
+    match /villages/{uid} {
+      allow read: if isUser(uid) || isFriendOf(uid);
+      allow write: if false;
+    }
+
+    match /stats/{uid} {
+      allow read: if isUser(uid) || isFriendOf(uid);
+      allow write: if false;
+    }
+
+    match /sessions/{sessionId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.participants;
+      allow write: if false;
+    }
+
+    match /trades/{tradeId} {
+      allow read: if signedIn()
+        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /ledger/{entryId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /extensionTokens/{hash} {
+      allow read, write: if false;
+    }
+  }
+}
