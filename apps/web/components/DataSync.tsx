@@ -14,7 +14,11 @@ import type {
 } from '@studyfocus/shared';
 import { DEFAULT_SETTINGS } from '@studyfocus/shared';
 import { clientAuth, clientDb, firebaseConfigured } from '@/lib/firebase/client';
-import { pingExtension, startExtensionListener } from '@/lib/client/extension';
+import {
+  notifySessionChanged,
+  pingExtension,
+  startExtensionListener,
+} from '@/lib/client/extension';
 import { useApp, type FocusModeWithId } from '@/lib/client/store';
 
 /** Keeps the signed-in user's documents in the store via Firestore snapshots. */
@@ -116,6 +120,15 @@ export function DataSync() {
       (err) => console.warn('[sync] session:', err.message),
     );
   }, [uid, activeSessionId, set]);
+
+  // A group lobby turns active (or a session ends) without this tab doing anything: tell the
+  // extension so it starts or stops blocking right away instead of at its next poll.
+  const sessionState = useApp((s) =>
+    s.activeSession ? `${s.activeSession.id}:${s.activeSession.status}` : 'none',
+  );
+  useEffect(() => {
+    if (uid) notifySessionChanged();
+  }, [uid, sessionState]);
 
   useEffect(() => {
     document.documentElement.dataset.reduceMotion = reduceMotion;

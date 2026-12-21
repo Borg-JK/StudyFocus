@@ -5,11 +5,13 @@
  */
 import { extensionSuite } from './extension.e2e';
 import { results, startNext, stopNext, waitForNext } from './harness';
+import { socialSuite } from './social.e2e';
 import { villageSuite } from './village.e2e';
 
 const SUITES: Record<string, () => Promise<void>> = {
   extension: extensionSuite,
   village: villageSuite,
+  social: socialSuite,
 };
 
 async function main() {

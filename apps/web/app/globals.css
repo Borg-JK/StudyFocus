@@ -42,6 +42,33 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* An app, not a document: no pull-to-refresh or page rubber band behind the village and sheets. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+/* Fire taps without the double-tap-zoom wait; controls aren't text to select. */
+button,
+a,
+summary,
+[role='button'],
+[role='tab'],
+[role='menuitem'],
+label:has(input[type='checkbox']) {
+  touch-action: manipulation;
+}
+
+button,
+[role='button'],
+[role='tab'],
+[role='menuitem'],
+.btn {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);
@@ -69,7 +96,8 @@ textarea {
   font-size: 16px;
 }
 
-@media (min-width: 768px) {
+/* Smaller text only where there is a mouse; an iPad is wide but still zooms. */
+@media (hover: hover) and (pointer: fine) {
   input,
   select,
   textarea {
@@ -242,6 +270,7 @@ textarea {
   width: min(30rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow: auto;
+  overscroll-behavior: contain;
   transform: translate(-50%, -50%);
   background: var(--color-card);
   border: 1px solid var(--color-line);
@@ -282,6 +311,12 @@ html[data-reduce-motion='on'] *::after {
   transition-property: opacity, color, background-color, border-color !important;
 }
 
+/* A spinner is the loading signal itself, so it keeps turning. */
+html[data-reduce-motion='on'] .animate-spin {
+  animation-duration: 600ms !important;
+  animation-iteration-count: infinite !important;
+}
+
 /* ---- Menu (base-ui) ------------------------------------------------------- */
 
 .menu-popup {
@@ -303,6 +338,13 @@ html[data-reduce-motion='on'] *::after {
   transform: scale(0.97);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .menu-popup[data-starting-style],
+  .menu-popup[data-ending-style] {
+    transform: none;
+  }
+}
+
 .menu-item {
   display: flex;
   align-items: center;
@@ -318,6 +360,36 @@ html[data-reduce-motion='on'] *::after {
 
 .menu-item[data-highlighted] {
   background: var(--color-paper-2);
+}
+
+.menu-item[data-disabled] {
+  opacity: 0.5;
+}
+
+/* ---- Tabs (base-ui) -------------------------------------------------------- */
+
+.tab {
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-2);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.tab[data-active] {
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px rgb(30 39 33 / 0.08);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tab:not([data-active]):hover {
+    color: var(--color-ink);
+  }
 }
 
 /* ---- Session view changes (occasional: setup → running, rare: summary) --- */
@@ -389,7 +461,9 @@ html[data-reduce-motion='on'] *::after {
   background: color-mix(in oklab, var(--color-card) 94%, transparent);
   border: 1px solid var(--color-line);
   border-radius: 12px;
-  box-shadow: 0 1px 2px rgb(30 39 33 / 0.08), 0 6px 16px -8px rgb(30 39 33 / 0.25);
+  box-shadow:
+    0 1px 2px rgb(30 39 33 / 0.08),
+    0 6px 16px -8px rgb(30 39 33 / 0.25);
   backdrop-filter: blur(6px);
 }
 
@@ -409,7 +483,8 @@ html[data-reduce-motion='on'] *::after {
   }
 }
 
-/* Opened many times per session: short and quiet. */
+/* Mode banner (build, move, paths): opened by a click, a few times per session. The selection
+   panel does not use this: E/Space opens it, and keyboard actions don't animate. */
 .panel-enter {
   transition:
     opacity 160ms var(--ease-out),

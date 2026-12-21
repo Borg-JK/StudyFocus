@@ -14,8 +14,13 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  documentId,
+  endAt,
   getDocs,
+  limit,
+  orderBy,
   query,
+  startAt,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -280,6 +285,63 @@ describe('server-owned data', () => {
     );
     await assertFails(getDocs(query(collection(as('alice'), 'ledger'))));
     await assertFails(getDoc(doc(as('bob'), 'ledger/l1')));
+  });
+
+  it('allows exactly the queries the friends and history pages make', async () => {
+    await seed('usernames/alice_1', { uid: 'alice' });
+    await seed('usernames/alicia', { uid: 'carol' });
+    const bob = as('bob');
+    const found = await assertSucceeds(
+      getDocs(
+        query(
+          collection(bob, 'usernames'),
+          orderBy(documentId()),
+          startAt('ali'),
+          endAt('ali\uf8ff'),
+          limit(8),
+        ),
+      ),
+    );
+    if (found.size !== 2) throw new Error(`expected 2 usernames, got ${found.size}`);
+    await assertSucceeds(
+      getDocs(query(collection(bob, 'friendRequests'), where('from', '==', 'bob'))),
+    );
+    await assertFails(getDocs(query(collection(bob, 'friendRequests'))));
+    await assertSucceeds(getDocs(collection(as('alice'), 'users/alice/friends')));
+    await assertFails(getDocs(collection(bob, 'users/alice/friends')));
+    for (const side of ['from', 'to'] as const) {
+      await assertSucceeds(
+        getDocs(
+          query(
+            collection(bob, 'trades'),
+            where(side, '==', 'bob'),
+            orderBy('createdAt', 'desc'),
+            limit(40),
+          ),
+        ),
+      );
+    }
+    await assertFails(getDocs(query(collection(bob, 'trades'), where('from', '==', 'alice'))));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(as('alice'), 'sessions'),
+          where('participants', 'array-contains', 'alice'),
+          orderBy('createdAt', 'desc'),
+          limit(20),
+        ),
+      ),
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(as('alice'), 'ledger'),
+          where('uid', '==', 'alice'),
+          orderBy('createdAt', 'desc'),
+          limit(20),
+        ),
+      ),
+    );
   });
 
   it('lets signed-in users read config', async () => {

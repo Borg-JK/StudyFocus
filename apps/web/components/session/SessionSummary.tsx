@@ -7,7 +7,7 @@ import { Coins } from '@/components/ui/Coins';
 import { clientDb } from '@/lib/firebase/client';
 import { useApp } from '@/lib/client/store';
 
-const REASONS: Record<EndReason, string> = {
+export const REASONS: Record<EndReason, string> = {
   stopped: 'You ended it.',
   finished: 'You made it to the end.',
   'quit-early': 'You quit before the end.',

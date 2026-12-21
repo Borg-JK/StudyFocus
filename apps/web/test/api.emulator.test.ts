@@ -19,6 +19,12 @@ import * as buy from '@/app/api/leisure/buy/route';
 import * as leisureSettings from '@/app/api/leisure/settings/route';
 import * as usage from '@/app/api/ext/leisure-usage/route';
 import * as action from '@/app/api/village/action/route';
+import * as acceptFriend from '@/app/api/friends/accept/route';
+import * as removeFriend from '@/app/api/friends/remove/route';
+import * as gifts from '@/app/api/gifts/route';
+import * as offer from '@/app/api/trades/offer/route';
+import * as respond from '@/app/api/trades/respond/route';
+import * as group from '@/app/api/sessions/group/route';
 
 type Handler = (
   req: Request,
@@ -316,8 +322,11 @@ describe('village actions', () => {
       .doc(`users/${carol.uid}`)
       .set({ username: 'carol', displayName: 'Carol', createdAt: new Date() });
     await call(onboarding.POST, carol.idToken, { leisure: {} });
-    await adminDb().doc(`wallets/${carol.uid}`).update({ coins: 500, tools: ['axe'] });
-    carolExt = (await call<{ token: string }>(pair.POST, carol.idToken, { label: 'Carol' })).data.token;
+    await adminDb()
+      .doc(`wallets/${carol.uid}`)
+      .update({ coins: 500, tools: ['axe'] });
+    carolExt = (await call<{ token: string }>(pair.POST, carol.idToken, { label: 'Carol' })).data
+      .token;
   });
 
   it('starts a gather job, charges coins and writes the ledger', async () => {
@@ -364,5 +373,111 @@ describe('village actions', () => {
     expect(v.jobs.some((j) => j.objectId === trees[1]!.id)).toBe(false);
     expect(v.jobs).toHaveLength(1);
     expect((await wallet(carol.uid)).coins).toBe(494);
+  });
+});
+
+describe('friends, gifts, sales and group sessions', () => {
+  let dave: { uid: string; idToken: string };
+  let erin: { uid: string; idToken: string };
+
+  async function person(name: string) {
+    const p = await signUp(`${name}${Math.random().toString(36).slice(2)}@test.dev`);
+    await adminDb()
+      .doc(`users/${p.uid}`)
+      .set({ username: name, displayName: name, createdAt: new Date() });
+    await call(onboarding.POST, p.idToken, { leisure: {} });
+    return p;
+  }
+
+  beforeAll(async () => {
+    resetClock();
+    dave = await person('dave');
+    erin = await person('erin');
+  });
+
+  it('only friends can trade; accepting a request makes them friends', async () => {
+    const early = await call(gifts.POST, dave.idToken, { to: erin.uid, coins: 5 });
+    expect(early.status).toBe(403);
+    const missing = await call(acceptFriend.POST, erin.idToken, { from: dave.uid });
+    expect(missing.status).toBe(404);
+    await adminDb()
+      .doc(`friendRequests/${dave.uid}_${erin.uid}`)
+      .set({ from: dave.uid, to: erin.uid, status: 'pending', createdAt: new Date() });
+    const ok = await call(acceptFriend.POST, erin.idToken, { from: dave.uid });
+    expect(ok.status).toBe(200);
+    expect((await adminDb().doc(`users/${dave.uid}/friends/${erin.uid}`).get()).exists).toBe(true);
+    expect((await adminDb().doc(`users/${erin.uid}/friends/${dave.uid}`).get()).exists).toBe(true);
+    expect((await adminDb().doc(`friendRequests/${dave.uid}_${erin.uid}`).get()).exists).toBe(
+      false,
+    );
+  });
+
+  it('sends a gift and logs it on both sides', async () => {
+    await adminDb().doc(`wallets/${dave.uid}`).update({ 'inventory.wood': 10 });
+    const res = await call(gifts.POST, dave.idToken, {
+      to: erin.uid,
+      coins: 20,
+      items: { wood: 4 },
+    });
+    expect(res.status).toBe(200);
+    expect((await wallet(dave.uid)).coins).toBe(30);
+    const e = await wallet(erin.uid);
+    expect(e.coins).toBe(70);
+    expect(e.inventory.wood).toBe(4);
+    const trades = await adminDb().collection('trades').where('from', '==', dave.uid).get();
+    expect(trades.docs[0]!.get('kind')).toBe('gift');
+    const ledger = await adminDb().collection('ledger').where('uid', '==', erin.uid).get();
+    expect(ledger.docs.some((d) => d.get('reason') === 'gift-received')).toBe(true);
+  });
+
+  it('holds goods on offer and swaps them for coins on accept', async () => {
+    await adminDb().doc(`wallets/${dave.uid}`).update({ 'inventory.chair': 2 });
+    const res = await call<{ tradeId: string }>(offer.POST, dave.idToken, {
+      to: erin.uid,
+      items: { chair: 2 },
+      priceCoins: 25,
+    });
+    expect(res.status).toBe(200);
+    expect((await wallet(dave.uid)).inventory.chair ?? 0).toBe(0);
+    const wrong = await call(respond.POST, dave.idToken, {
+      tradeId: res.data.tradeId,
+      action: 'accept',
+    });
+    expect(wrong.status).toBe(403);
+    const ok = await call(respond.POST, erin.idToken, {
+      tradeId: res.data.tradeId,
+      action: 'accept',
+    });
+    expect(ok.status).toBe(200);
+    expect((await wallet(erin.uid)).inventory.chair).toBe(2);
+    expect((await wallet(erin.uid)).coins).toBe(45);
+    expect((await wallet(dave.uid)).coins).toBe(55);
+    const again = await call(respond.POST, erin.idToken, {
+      tradeId: res.data.tradeId,
+      action: 'accept',
+    });
+    expect(again.status).toBe(409);
+  });
+
+  it('runs a group lobby: starts when everyone is ready', async () => {
+    const created = await call<{ sessionId: string }>(group.POST, dave.idToken, {
+      action: 'create',
+      plannedMinutes: 30,
+      invite: [erin.uid],
+    });
+    expect(created.status).toBe(200);
+    const id = created.data.sessionId;
+    let s = (await adminDb().doc(`sessions/${id}`).get()).data() as Session;
+    expect(s.status).toBe('lobby');
+    expect((await wallet(erin.uid)).activeSessionId).toBe(id);
+    await call(group.POST, erin.idToken, { action: 'ready', sessionId: id, ready: true });
+    s = (await adminDb().doc(`sessions/${id}`).get()).data() as Session;
+    expect(s.status).toBe('active');
+    expect(s.group).toBe(true);
+  });
+
+  it('unfriends on both sides', async () => {
+    await call(removeFriend.POST, dave.idToken, { uid: erin.uid });
+    expect((await adminDb().doc(`users/${erin.uid}/friends/${dave.uid}`).get()).exists).toBe(false);
   });
 });

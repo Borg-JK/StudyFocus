@@ -1,5 +1,5 @@
-import { PageHeader } from '@/components/ui/PageHeader';
+import { HistoryScreen } from '@/components/history/HistoryScreen';
 
 export default function Page() {
-  return <PageHeader title="History" description="Coming in a later build phase." />;
+  return <HistoryScreen />;
 }

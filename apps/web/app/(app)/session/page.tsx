@@ -1,5 +1,6 @@
 'use client';
 
+import { SessionLobby } from '@/components/session/SessionLobby';
 import { SessionRunning } from '@/components/session/SessionRunning';
 import { SessionSetup } from '@/components/session/SessionSetup';
 import { SessionSummary } from '@/components/session/SessionSummary';
@@ -21,6 +22,7 @@ export default function SessionPage() {
   }
 
   if (session && session.status === 'active') return <SessionRunning session={session} />;
+  if (session && session.status === 'lobby') return <SessionLobby session={session} />;
 
   return (
     <div>

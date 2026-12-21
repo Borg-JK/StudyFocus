@@ -11,8 +11,10 @@ import { clientAuth, useEmulators } from '@/lib/firebase/client';
 
 // End-to-end tests sign in with email and password. Only against the local emulators.
 if (useEmulators && typeof window !== 'undefined') {
-  (window as unknown as { __sfTestSignIn?: unknown }).__sfTestSignIn = (email: string, password: string) =>
-    signInWithEmailAndPassword(clientAuth(), email, password).then(() => true);
+  (window as unknown as { __sfTestSignIn?: unknown }).__sfTestSignIn = (
+    email: string,
+    password: string,
+  ) => signInWithEmailAndPassword(clientAuth(), email, password).then(() => true);
 }
 
 export async function signInWithGoogle(): Promise<void> {

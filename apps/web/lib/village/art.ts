@@ -360,7 +360,8 @@ function site(ctx: Ctx, W: number, H: number) {
   rect(ctx, 3, poleTop + 4, W - 6, 1, COLORS.woodHi);
   line(ctx, 5, poleTop + 6, W - 6, H - 5, COLORS.woodLo);
   // A small stack of planks and a stone.
-  for (let i = 0; i < 2; i++) outlineRect(ctx, 5, H - 7 - i * 2, 8, 3, COLORS.woodHi, COLORS.woodLine);
+  for (let i = 0; i < 2; i++)
+    outlineRect(ctx, 5, H - 7 - i * 2, 8, 3, COLORS.woodHi, COLORS.woodLine);
   blob(ctx, W - 8, H - 5, 2.5, 2, ROCK, 3, 0);
 }
 

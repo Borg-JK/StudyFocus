@@ -298,6 +298,8 @@ export type LedgerReason =
   | 'quest'
   | 'gift-sent'
   | 'gift-received'
+  | 'sale-offered'
+  | 'sale-returned'
   | 'sale-sold'
   | 'sale-bought';
 

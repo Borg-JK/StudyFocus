@@ -22,7 +22,7 @@ import { CloseButton, CostLine, JobProgress, waitingReason, type PlaceIntent } f
 
 const STATIONS = new Set(['workshop', 'sawmill', 'house']);
 
-function titleOf(target: NonNullable<Target>, village: Village): string {
+export function titleOf(target: NonNullable<Target>, village: Village): string {
   if (target.kind === 'plot') return 'Land for sale';
   const obj = village.objects.find((o) => o.id === target.id);
   if (!obj) return '';
@@ -363,7 +363,7 @@ export function SelectionPanel({
 
   return (
     <section
-      className="panel-enter hud-card pointer-events-auto absolute inset-x-3 bottom-[5.25rem] max-h-[min(70%,32rem)] overflow-y-auto overscroll-contain p-4 md:inset-x-auto md:top-16 md:right-3 md:bottom-auto md:w-[22rem]"
+      className="hud-card pointer-events-auto absolute inset-x-3 bottom-[5.25rem] max-h-[min(70%,32rem)] overflow-y-auto overscroll-contain p-4 md:inset-x-auto md:top-16 md:right-3 md:bottom-auto md:w-[22rem]"
       aria-label={title}
     >
       <div className="mb-2 flex items-start justify-between gap-3">

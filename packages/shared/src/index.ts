@@ -11,3 +11,4 @@ export * from './jobs';
 export * from './session';
 export * from './ext';
 export * from './actions';
+export * from './social';

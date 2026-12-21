@@ -12,7 +12,9 @@ export function VillageCanvas({
   mode,
   selected,
   events,
+  label = 'Your village. Move with WASD or the arrow keys, press E to use what you face, or tap to walk.',
 }: {
+  label?: string;
   view: ViewState | null;
   mode: Mode;
   selected: Target;
@@ -71,7 +73,7 @@ export function VillageCanvas({
     <div
       ref={host}
       className="absolute inset-0 touch-none select-none overflow-hidden bg-[#6a8c4e] [-webkit-tap-highlight-color:transparent] [&_canvas]:block"
-      aria-label="Your village. Move with WASD or the arrow keys, press E to use what you face, or tap to walk."
+      aria-label={label}
       role="application"
     />
   );

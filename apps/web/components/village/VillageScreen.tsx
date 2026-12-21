@@ -47,6 +47,17 @@ function SessionButton() {
       </Link>
     );
   }
+  if (session?.status === 'lobby') {
+    return (
+      <Link
+        href="/session"
+        className="hud-card flex items-center gap-2 px-3 py-2 text-[13px] font-semibold text-moss"
+      >
+        <span className="size-2 rounded-full bg-moss" aria-hidden />
+        Group lobby
+      </Link>
+    );
+  }
   return (
     <Link href="/session" className="btn btn-primary btn-sm shadow-sm">
       Start a session

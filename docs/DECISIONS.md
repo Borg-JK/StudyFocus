@@ -75,3 +75,17 @@ Choices made where the spec was silent, ambiguous or impossible as written. Newe
 - **The build-complete moment** is the one celebration in the village: the building settles from 94% scale in 240 ms with a puff of dust. It's skipped with reduced motion. Job progress isn't animated: it changes once a minute.
 - **Local dev against the emulators:** `NEXT_PUBLIC_FIREBASE_EMULATORS=1` points the web client at the Auth (9099) and Firestore (8080) emulators and exposes an email sign-in hook for the end-to-end tests. The hook doesn't exist otherwise.
 - **The village e2e suite** (`npm run test:e2e`, suite `village`) signs in, walks, chops, builds, plants, places a bench, buys land, lays a path, and uses the bank, crafting and quests. It reads the results from Firestore. It skips the effort wait by marking a build finished directly; effort itself is covered by the unit and API tests.
+
+## Social (phase 6)
+
+- **Friend requests are client writes**, exactly as the rules allow (`friendRequests/{from}_{to}`); declining or withdrawing is a client delete. Accepting goes through `POST /api/friends/accept`, which writes both friend docs and deletes the request in one batch. Unfriending is `POST /api/friends/remove`.
+- **Search is a username prefix query** on `usernames` (document id range, 8 results, at least 2 characters). Usernames are public to signed-in users already, so this exposes nothing new.
+- **Gifts move anything** (coins up to 1,000, and items) and complete at once. A gift is refused, not trimmed, if it would push one of the receiver's resources past their storage cap.
+- **Sales are for crafted goods and decorations only**, at a price from 1 to 5,000. The seller's items go into escrow on the trade doc when the offer is made, so they can't be spent twice. Declining or withdrawing returns them. Buying pays the seller and hands over the goods in one transaction.
+- **Unfriending leaves open offers open.** Either side can still answer or withdraw them; nothing is stuck in escrow.
+- **The leaderboard uses each friend's `stats.weeks[week]`**, where `week` is the ISO week in the viewer's own timezone. A friend far away may be a few hours into a different week on Monday morning; that's accepted.
+- **Group sessions are fixed-length and in study mode only**, so every member earns on the same curve and the group β bonus (+0.2) means the same thing to all. Up to five invitees. Creating the lobby puts it on every member's wallet as their active session; the host starts ready, the session starts when everyone is, a non-host leaving drops out, and the host leaving (or the lobby falling under two people) cancels it.
+- **Visiting is read-only in the game itself**, not only in the rules: the scene gets `readonly: true`, so land isn't offered for sale and the panel only describes what you clicked.
+- **History reads the ledger and sessions directly**, 20 at a time, newest first, using the indexes in `firestore.indexes.json`.
+- **Motion review (end of phase 6):** the village selection panel no longer animates, because E/Space opens it; the header session pill lost its looping ping. The forced reduce-motion setting keeps spinners turning.
+- **Mobile pass:** no pull-to-refresh or page bounce (`overscroll-behavior: none`), `touch-action: manipulation` and no text selection on controls, inputs stay at 16px wherever there's no fine pointer (iPads included), and the keyboard resizes the layout on Android (`interactive-widget=resizes-content`). These need a check on a real phone; the e2e suite only runs a phone-sized Chromium.

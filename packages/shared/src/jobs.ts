@@ -13,6 +13,7 @@ export interface LedgerDraft {
   balance: number;
   note: string;
   sessionId: string | null;
+  tradeId?: string | null;
 }
 
 /** Everything about one participant that a session can change. */

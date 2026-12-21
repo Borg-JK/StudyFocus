@@ -1,5 +1,5 @@
-import { PageHeader } from '@/components/ui/PageHeader';
+import { FriendsScreen } from '@/components/friends/FriendsScreen';
 
 export default function Page() {
-  return <PageHeader title="Friends" description="Coming in a later build phase." />;
+  return <FriendsScreen />;
 }
