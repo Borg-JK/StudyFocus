@@ -56,7 +56,7 @@ export default function SettingsPage() {
         <Section
           id="blocking"
           title="Blocked during sessions"
-          description="These sites are blocked while a Study session runs. Your screen-time sites are always blocked on top of these."
+          description="Your list of distracting sites. A Study session blocks all of them, and each activity can pick which of them it blocks. Screen-time sites are always blocked on top."
         >
           {locked ? (
             <p className="mb-3 rounded-lg bg-gold-soft px-3 py-2 text-sm">
@@ -72,7 +72,7 @@ export default function SettingsPage() {
         <Section
           id="focus"
           title="Activities"
-          description="Saved setups for different kinds of work. One can block extra sites on top of your list, another can allow only the one site you need."
+          description="Saved setups for different kinds of work. A block-sites activity picks from the list above and can add its own; a one-site activity allows only the site you need."
         >
           <FocusModes />
         </Section>

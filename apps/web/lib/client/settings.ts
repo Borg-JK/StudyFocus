@@ -22,6 +22,7 @@ export async function createFocusMode(input: {
   rule: FocusRule;
   allowlist: string[];
   blocklist: string[];
+  skip: string[];
 }) {
   const id = `fm_${Math.random().toString(36).slice(2, 12)}`;
   await setDoc(doc(clientDb(), 'users', uid(), 'settings', id), {
@@ -34,7 +35,13 @@ export async function createFocusMode(input: {
 /** Category is left out on purpose: the rules forbid changing it. */
 export async function updateFocusMode(
   id: string,
-  patch: { name?: string; rule?: FocusRule; allowlist?: string[]; blocklist?: string[] },
+  patch: {
+    name?: string;
+    rule?: FocusRule;
+    allowlist?: string[];
+    blocklist?: string[];
+    skip?: string[];
+  },
 ) {
   await updateDoc(doc(clientDb(), 'users', uid(), 'settings', id), patch);
 }

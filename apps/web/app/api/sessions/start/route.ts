@@ -48,6 +48,7 @@ export const POST = withAuth(async (req, { uid }) => {
           0,
           200,
         ),
+        skip: normalizeDomainList(Array.isArray(data.skip) ? data.skip : []).slice(0, 200),
       };
     }
     const { wallet } = await getWallet(tx, uid, now);

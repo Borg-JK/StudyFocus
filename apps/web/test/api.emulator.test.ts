@@ -255,6 +255,7 @@ describe('activities', () => {
         rule: 'block',
         allowlist: [],
         blocklist: ['https://www.nu.nl/net-binnen', 'not a site'],
+        skip: ['linkedin.com'],
         createdAtMs: 1,
       });
     const res = await call<{ sessionId: string }>(start.POST, alice.idToken, {
@@ -269,6 +270,9 @@ describe('activities', () => {
       allowlist: [],
       blocklist: ['nu.nl'],
     });
+    // It leaves LinkedIn open but keeps the rest of the general list.
+    expect(s.data.blocking.distractionSites).not.toContain('linkedin.com');
+    expect(s.data.blocking.distractionSites.length).toBeGreaterThan(0);
     await call(stop.POST, alice.idToken, { sessionId: res.data.sessionId });
   });
 
@@ -288,6 +292,7 @@ describe('activities', () => {
       mode: { kind: 'focus', focusModeId: 'fm_overleaf' },
     });
     const s = await call<ExtState>(state.GET, ext);
+    expect(s.data.blocking.distractionSites).toContain('linkedin.com');
     expect(s.data.session?.mode).toEqual({
       kind: 'focus',
       name: 'Overleaf',

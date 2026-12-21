@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
+  DEFAULT_SETTINGS,
   normalizeDomainList,
   beta,
   cumulative,
@@ -22,6 +23,7 @@ import { useApp } from '@/lib/client/store';
 
 export function SessionSetup() {
   const focusModes = useApp((s) => s.focusModes);
+  const general = useApp((s) => s.settings?.distractionSites) ?? DEFAULT_SETTINGS.distractionSites;
   const extension = useApp((s) => s.extension);
   const [modeKey, setModeKey] = useState<string>('study');
   const [type, setType] = useState<SessionType>('unlimited');
@@ -64,7 +66,7 @@ export function SessionSetup() {
                 onSelect={() => setModeKey(m.id)}
                 title={m.name}
                 badge={m.category === 'hobby' ? '20% coins' : undefined}
-                body={activitySummary(m)}
+                body={activitySummary(m, general)}
               />
             ))}
           </div>

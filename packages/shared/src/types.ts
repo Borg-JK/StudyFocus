@@ -49,6 +49,8 @@ export interface FocusMode {
   allowlist: string[];
   /** `block` activities: extra domains blocked on top of the Study list. */
   blocklist?: string[];
+  /** `block` activities: sites from the Study list this activity leaves open. */
+  skip?: string[];
   createdAtMs: number;
 }
 
@@ -202,6 +204,7 @@ export type SessionMode =
       /** Absent on sessions from before activities could block: treat as `allow`. */
       rule?: FocusRule;
       blocklist?: string[];
+      skip?: string[];
     };
 
 export type SessionStatus = 'lobby' | 'active' | 'completed' | 'ended' | 'failed' | 'cancelled';

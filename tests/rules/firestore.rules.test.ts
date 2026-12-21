@@ -151,6 +151,7 @@ describe('settings', () => {
         rule: 'block',
         allowlist: [],
         blocklist: ['nu.nl', 'news.ycombinator.com'],
+        skip: ['youtube.com'],
         createdAtMs: 1,
       }),
     );

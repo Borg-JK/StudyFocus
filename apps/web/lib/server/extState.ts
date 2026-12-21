@@ -51,6 +51,15 @@ export async function buildExtState(
     };
   });
 
+  // A block-list activity can leave some of the Study list open.
+  const skip =
+    session?.status === 'active' && session.mode.kind === 'focus' && session.mode.rule === 'block'
+      ? new Set(session.mode.skip ?? [])
+      : null;
+  const distractionSites = skip
+    ? settings.distractionSites.filter((d) => !skip.has(d))
+    : settings.distractionSites;
+
   return {
     serverNowMs: now,
     user: { username: (userSnap.get('username') as string | undefined) ?? null },
@@ -92,7 +101,7 @@ export async function buildExtState(
           }
         : null,
     blocking: {
-      distractionSites: settings.distractionSites,
+      distractionSites,
       youtube: settings.youtubeAllowlist,
     },
     leisure: { day, sites },

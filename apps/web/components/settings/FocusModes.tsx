@@ -2,9 +2,15 @@
 
 import clsx from 'clsx';
 import { Ban, Crosshair } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { normalizeDomainList, type FocusCategory, type FocusRule } from '@studyfocus/shared';
+import {
+  DEFAULT_SETTINGS,
+  normalizeDomainList,
+  type FocusCategory,
+  type FocusRule,
+} from '@studyfocus/shared';
 import { Dialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/PageHeader';
 import { errorMessage } from '@/lib/client/api';
@@ -15,13 +21,22 @@ import { DomainListEditor } from './DomainListEditor';
 export const ruleOf = (m: { rule?: FocusRule }): FocusRule =>
   m.rule === 'block' ? 'block' : 'allow';
 
-/** One line describing what an activity blocks. */
-export function activitySummary(m: FocusModeWithId): string {
+const listed = (list: string[]) =>
+  `${list.slice(0, 3).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}`;
+
+/** One line describing what an activity blocks, given the general block list. */
+export function activitySummary(m: FocusModeWithId, general: string[]): string {
   if (ruleOf(m) === 'block') {
-    const list = m.blocklist ?? [];
-    return list.length
-      ? `Study blocking, plus ${list.slice(0, 3).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}`
-      : 'Study blocking. No extra sites yet';
+    const skip = new Set(m.skip ?? []);
+    const kept = general.filter((d) => !skip.has(d)).length;
+    const base =
+      kept === general.length
+        ? 'All your blocked sites'
+        : kept === 0
+          ? 'None of your blocked sites'
+          : `${kept} of your ${general.length} blocked sites`;
+    const extra = m.blocklist ?? [];
+    return extra.length ? `${base}, plus ${listed(extra)}` : base;
   }
   return m.allowlist.length
     ? `Only ${m.allowlist.slice(0, 3).join(', ')}${m.allowlist.length > 3 ? ` and ${m.allowlist.length - 3} more` : ''}`
@@ -31,6 +46,7 @@ export function activitySummary(m: FocusModeWithId): string {
 /** Activities: saved session setups that either block extra sites or allow only a few. */
 export function FocusModes() {
   const modes = useApp((s) => s.focusModes);
+  const general = useApp((s) => s.settings?.distractionSites) ?? DEFAULT_SETTINGS.distractionSites;
   const [editing, setEditing] = useState<{ mode: FocusModeWithId | 'new'; rule: FocusRule } | null>(
     null,
   );
@@ -60,7 +76,7 @@ export function FocusModes() {
                       {m.category === 'work' ? 'Work · full coins' : 'Hobby · 20% coins'}
                     </span>
                   </p>
-                  <p className="hint truncate">{activitySummary(m)}</p>
+                  <p className="hint truncate">{activitySummary(m, general)}</p>
                 </div>
                 <button
                   type="button"
@@ -95,6 +111,7 @@ export function FocusModes() {
           key={editing.mode === 'new' ? `new-${editing.rule}` : editing.mode.id}
           mode={editing.mode}
           initialRule={editing.rule}
+          general={general}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -105,10 +122,12 @@ export function FocusModes() {
 function ActivityDialog({
   mode,
   initialRule,
+  general,
   onClose,
 }: {
   mode: FocusModeWithId | 'new';
   initialRule: FocusRule;
+  general: string[];
   onClose: () => void;
 }) {
   const isNew = mode === 'new';
@@ -117,6 +136,7 @@ function ActivityDialog({
   const [rule, setRule] = useState<FocusRule>(initialRule);
   const [allowlist, setAllowlist] = useState<string[]>(isNew ? [] : mode.allowlist);
   const [blocklist, setBlocklist] = useState<string[]>(isNew ? [] : (mode.blocklist ?? []));
+  const [skip, setSkip] = useState<string[]>(isNew ? [] : (mode.skip ?? []));
   const [busy, setBusy] = useState(false);
 
   async function save() {
@@ -127,7 +147,9 @@ function ActivityDialog({
       const lists = {
         rule,
         allowlist: normalizeDomainList(allowlist),
-        blocklist: normalizeDomainList(blocklist),
+        blocklist: normalizeDomainList(blocklist).filter((d) => !general.includes(d)),
+        // Only sites still on the general list; a removed one has nothing to leave open.
+        skip: skip.filter((d) => general.includes(d)),
       };
       if (isNew) await createFocusMode({ name: clean, category, ...lists });
       else await updateFocusMode(mode.id, { name: clean, ...lists });
@@ -190,7 +212,7 @@ function ActivityDialog({
                 </span>
                 <span className="hint">
                   {r === 'block'
-                    ? 'Your usual Study blocking, plus the sites you add here.'
+                    ? 'Pick from your blocked sites, and add more just for this activity.'
                     : 'Everything is blocked except the sites you add. For one-site focus.'}
                 </span>
               </label>
@@ -198,13 +220,17 @@ function ActivityDialog({
           </div>
         </fieldset>
 
+        {rule === 'block' ? (
+          <SitePicker general={general} skip={skip} onSkipChange={setSkip} onClose={onClose} />
+        ) : null}
+
         <div>
-          <p className="label">{rule === 'block' ? 'Also block' : 'Allowed sites'}</p>
+          <p className="label">{rule === 'block' ? 'Only for this activity' : 'Allowed sites'}</p>
           {rule === 'block' ? (
             <DomainListEditor
               value={blocklist}
               onChange={setBlocklist}
-              emptyText="Nothing extra yet. Paste links to sites that pull you away during this activity."
+              emptyText="Sites to block in this activity but not in plain Study. Paste links here."
             />
           ) : (
             <DomainListEditor
@@ -273,5 +299,75 @@ function ActivityDialog({
         </div>
       </div>
     </Dialog>
+  );
+}
+
+/** Toggles for the general block list: on means this activity blocks it too. */
+function SitePicker({
+  general,
+  skip,
+  onSkipChange,
+  onClose,
+}: {
+  general: string[];
+  skip: string[];
+  onSkipChange: (skip: string[]) => void;
+  onClose: () => void;
+}) {
+  const off = new Set(skip);
+  const blocked = general.filter((d) => !off.has(d)).length;
+  const toggle = (d: string) =>
+    onSkipChange(off.has(d) ? skip.filter((s) => s !== d) : [...skip, d]);
+
+  return (
+    <fieldset>
+      <div className="flex items-baseline justify-between gap-3">
+        <legend className="label">From your blocked sites</legend>
+        {general.length ? (
+          <span className="hint shrink-0">
+            {blocked} of {general.length} blocked
+          </span>
+        ) : null}
+      </div>
+      {general.length ? (
+        <>
+          <p className="hint mb-2">Tap a site to leave it open during this activity.</p>
+          <div className="flex flex-wrap gap-2">
+            {general.map((d) => {
+              const on = !off.has(d);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  className={clsx('pick', on && 'pick-on')}
+                  aria-pressed={on}
+                  onClick={() => toggle(d)}
+                >
+                  {on ? <Ban size={14} aria-hidden /> : null}
+                  {d}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-2 flex gap-3 text-[13px]">
+            <button type="button" className="link" onClick={() => onSkipChange([])}>
+              Block all
+            </button>
+            <button type="button" className="link" onClick={() => onSkipChange([...general])}>
+              Leave all open
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="hint">
+          Your general list is empty. Add the sites that distract you under{' '}
+          <Link href="/settings#blocking" className="underline" onClick={onClose}>
+            Blocked during sessions
+          </Link>
+          , then pick them here.
+        </p>
+      )}
+      <p className="hint mt-2">Sites you add to the general list later are blocked here too.</p>
+    </fieldset>
   );
 }
