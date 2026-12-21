@@ -69,6 +69,8 @@ export interface VillageHandle {
 }
 
 const SPEED = 64; // px per second, 4 tiles
+/** Paths are worth laying: you walk faster on them. */
+export const PATH_SPEEDUP = 1.6;
 const GROUND_LEVEL = new Set(['farm_plot', 'bridge']);
 const WALKABLE_OBJECTS = new Set(['farm_plot', 'bridge']);
 const TOP = 1_000_000;
@@ -753,7 +755,9 @@ class VillageScene extends Phaser.Scene {
     const moving = vx !== 0 || vy !== 0;
     if (moving) {
       const len = Math.hypot(vx, vy);
-      const step = SPEED * dt;
+      const [tx, ty] = this.playerTile();
+      const onPath = this.view.village.terrain[`${tx},${ty}`] === 'path';
+      const step = SPEED * (onPath ? PATH_SPEEDUP : 1) * dt;
       const mx = (vx / len) * step;
       const my = (vy / len) * step;
       if (this.feetFree(this.player.x + mx, this.player.y)) this.player.x += mx;

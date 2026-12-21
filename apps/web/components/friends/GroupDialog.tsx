@@ -4,16 +4,16 @@ import clsx from 'clsx';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { SESSION, cumulative, fixedPayout, groupBeta } from '@studyfocus/shared';
+import { cumulative, fixedPayout, groupBeta } from '@studyfocus/shared';
 import { Coins } from '@/components/ui/Coins';
 import { Dialog } from '@/components/ui/Dialog';
+import { MinutesPicker } from '@/components/session/MinutesPicker';
 import { Spinner } from '@/components/ui/Spinner';
 import { api, errorMessage } from '@/lib/client/api';
 import { notifySessionChanged } from '@/lib/client/extension';
 import type { Person } from '@/lib/client/social';
 import { PersonLine } from './parts';
 
-const PRESETS = [25, 50, 90, 120];
 const MAX_INVITES = 5;
 
 export function GroupDialog({
@@ -97,10 +97,7 @@ function GroupForm({
             return (
               <li key={f.uid}>
                 <label
-                  className={clsx(
-                    'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-colors',
-                    on ? 'border-moss bg-moss-soft' : 'border-transparent bg-paper',
-                  )}
+                  className={clsx('choice flex items-center gap-3 px-3 py-2', on && 'choice-on')}
                 >
                   <input
                     type="checkbox"
@@ -118,34 +115,7 @@ function GroupForm({
       </fieldset>
 
       <div>
-        <div className="flex items-baseline justify-between">
-          <label htmlFor="group-minutes" className="label mb-0">
-            Minutes
-          </label>
-          <span className="font-display text-3xl tabular">{minutes}</span>
-        </div>
-        <input
-          id="group-minutes"
-          type="range"
-          min={SESSION.minFixedMinutes}
-          max={SESSION.maxFixedMinutes}
-          step={5}
-          value={minutes}
-          onChange={(e) => setMinutes(Number(e.target.value))}
-          className="mt-2 w-full accent-moss"
-        />
-        <div className="mt-2 flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              className={clsx('btn btn-sm', p === minutes ? 'btn-primary' : 'btn-secondary')}
-              onClick={() => setMinutes(p)}
-            >
-              {p} min
-            </button>
-          ))}
-        </div>
+        <MinutesPicker id="group-minutes" value={minutes} onChange={setMinutes} />
         <p className="hint mt-3 tabular">
           Each of you gets <Coins value={payout} size="sm" animated={false} /> for finishing (
           {groupBeta(minutes).toFixed(2)}× on {Math.floor(cumulative(minutes, 1))}).

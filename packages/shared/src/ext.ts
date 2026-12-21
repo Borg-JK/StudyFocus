@@ -9,7 +9,11 @@ export interface ExtState {
     status: SessionStatus;
     type: SessionType;
     group: boolean;
-    mode: { kind: 'study' | 'focus'; name: string; allowlist: string[] };
+    /**
+     * `study`: block the distraction list, screen-time sites and YouTube, plus `blocklist`.
+     * `focus`: block everything except `allowlist`.
+     */
+    mode: { kind: 'study' | 'focus'; name: string; allowlist: string[]; blocklist: string[] };
     plannedMinutes: number | null;
     startedAtMs: number | null;
     activity: string;

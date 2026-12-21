@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { SessionError, createSession, type FocusMode, type SessionMode } from '@studyfocus/shared';
+import {
+  SessionError,
+  createSession,
+  normalizeDomainList,
+  type FocusMode,
+  type SessionMode,
+} from '@studyfocus/shared';
 import { contentIndex } from '@/lib/server/content';
 import { db, FieldValue, refs } from '@/lib/server/db';
 import { conflict, HttpError, json, notFound, readJson, withAuth } from '@/lib/server/http';
@@ -26,14 +32,22 @@ export const POST = withAuth(async (req, { uid }) => {
     let mode: SessionMode = { kind: 'study' };
     if (body.mode.kind === 'focus') {
       const fm = await tx.get(refs.settings(uid, body.mode.focusModeId));
-      if (!fm.exists) throw notFound('That focus mode no longer exists.');
+      if (!fm.exists) throw notFound('That activity no longer exists.');
       const data = fm.data() as FocusMode;
       mode = {
         kind: 'focus',
         focusModeId: body.mode.focusModeId,
         name: data.name,
         category: data.category === 'hobby' ? 'hobby' : 'work',
-        allowlist: Array.isArray(data.allowlist) ? data.allowlist.slice(0, 200) : [],
+        rule: data.rule === 'block' ? 'block' : 'allow',
+        allowlist: normalizeDomainList(Array.isArray(data.allowlist) ? data.allowlist : []).slice(
+          0,
+          200,
+        ),
+        blocklist: normalizeDomainList(Array.isArray(data.blocklist) ? data.blocklist : []).slice(
+          0,
+          200,
+        ),
       };
     }
     const { wallet } = await getWallet(tx, uid, now);

@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         bleed ? 'flex h-dvh flex-col' : 'min-h-dvh',
       )}
     >
-      <header className="sticky top-0 z-30 border-b border-line bg-paper/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="app-bar sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
           <Logo href="/village" />
           <nav className="ml-4 hidden items-center gap-0.5 lg:flex" aria-label="Main">
@@ -58,12 +58,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={clsx(
-                  'rounded-lg px-2.5 py-1.5 text-[14px] transition-colors duration-150',
-                  isActive(item.href)
-                    ? 'bg-paper-2 font-semibold text-ink'
-                    : 'text-ink-2 hover:text-ink',
-                )}
+                className="nav-link"
+                aria-current={isActive(item.href) ? 'page' : undefined}
               >
                 {item.label}
               </Link>
@@ -117,10 +113,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={clsx(
-                'shrink-0 rounded-lg px-2.5 py-1.5 text-[14px]',
-                isActive(item.href) ? 'bg-paper-2 font-semibold text-ink' : 'text-ink-2',
-              )}
+              className="nav-link shrink-0"
+              aria-current={isActive(item.href) ? 'page' : undefined}
             >
               {item.label}
             </Link>
@@ -131,11 +125,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {bleed ? (
         <main className="relative min-h-0 flex-1">{children}</main>
       ) : (
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9">{children}</main>
       )}
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="app-bar-bottom fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Main"
       >
         <div className="grid h-[4.25rem] grid-cols-5">

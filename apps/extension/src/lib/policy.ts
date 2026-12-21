@@ -88,7 +88,10 @@ export function decide(rawUrl: string, ctx: PolicyContext): Decision {
     }
     if (leisure)
       return { blocked: true, reason: 'session-leisure', siteId: leisure.id, violation: true };
-    if (hostMatchesAny(host, state.blocking.distractionSites)) {
+    if (
+      hostMatchesAny(host, state.blocking.distractionSites) ||
+      hostMatchesAny(host, session.mode.blocklist ?? [])
+    ) {
       return { blocked: true, reason: 'session-blocklist', siteId: null, violation: true };
     }
     return { blocked: false, leisureSiteId: null };
@@ -165,7 +168,12 @@ export function buildRules(ctx: PolicyContext, blockedPage: string): Rule[] {
       return rules;
     }
     const blocked = [
-      ...new Set([...state.blocking.distractionSites, ...leisureDomains, ...YT_HOSTS]),
+      ...new Set([
+        ...state.blocking.distractionSites,
+        ...(session.mode.blocklist ?? []),
+        ...leisureDomains,
+        ...YT_HOSTS,
+      ]),
     ];
     redirect(1, { requestDomains: blocked });
     for (const regexFilter of youtubeAllowRegexes(state.blocking.youtube))

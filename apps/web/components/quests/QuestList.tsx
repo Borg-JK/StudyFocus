@@ -22,7 +22,7 @@ export function QuestList() {
   quests.sort((a, b) => rank(a) - rank(b));
 
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid gap-5 sm:grid-cols-2">
       {quests.map(({ q, progress, claimed, done }) => (
         <li key={q.id} className={clsx('card flex flex-col p-4', claimed && 'opacity-60')}>
           <div className="flex items-baseline justify-between gap-3">

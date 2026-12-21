@@ -141,6 +141,25 @@ describe('settings', () => {
     await assertFails(setDoc(doc(as('bob'), 'users/alice/settings/main'), { timezone: 'UTC' }));
   });
 
+  it('saves block-list and one-site activities exactly as the client writes them', async () => {
+    const db = as('alice');
+    const ref = doc(db, 'users/alice/settings/fm_thesis1');
+    await assertSucceeds(
+      setDoc(ref, {
+        name: 'Thesis',
+        category: 'work',
+        rule: 'block',
+        allowlist: [],
+        blocklist: ['nu.nl', 'news.ycombinator.com'],
+        createdAtMs: 1,
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(ref, { name: 'Thesis', rule: 'allow', allowlist: ['overleaf.com'], blocklist: [] }),
+    );
+    await assertFails(updateDoc(ref, { category: 'hobby' }));
+  });
+
   it('only allows known settings doc ids', async () => {
     await assertFails(setDoc(doc(as('alice'), 'users/alice/settings/wallet'), { coins: 1 }));
   });

@@ -1,7 +1,7 @@
 'use client';
 
 import { deleteDoc, doc, setDoc, updateDoc } from 'firebase/firestore';
-import type { FocusCategory, UserSettings } from '@studyfocus/shared';
+import type { FocusCategory, FocusRule, UserSettings } from '@studyfocus/shared';
 import { clientDb } from '@/lib/firebase/client';
 import { useApp } from './store';
 
@@ -19,7 +19,9 @@ export async function saveSettings(patch: Partial<UserSettings>): Promise<void> 
 export async function createFocusMode(input: {
   name: string;
   category: FocusCategory;
+  rule: FocusRule;
   allowlist: string[];
+  blocklist: string[];
 }) {
   const id = `fm_${Math.random().toString(36).slice(2, 12)}`;
   await setDoc(doc(clientDb(), 'users', uid(), 'settings', id), {
@@ -30,7 +32,10 @@ export async function createFocusMode(input: {
 }
 
 /** Category is left out on purpose: the rules forbid changing it. */
-export async function updateFocusMode(id: string, patch: { name?: string; allowlist?: string[] }) {
+export async function updateFocusMode(
+  id: string,
+  patch: { name?: string; rule?: FocusRule; allowlist?: string[]; blocklist?: string[] },
+) {
   await updateDoc(doc(clientDb(), 'users', uid(), 'settings', id), patch);
 }
 

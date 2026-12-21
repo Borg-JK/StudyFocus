@@ -25,7 +25,9 @@ export default function Landing() {
       <header className="flex items-center justify-between py-2">
         <Logo />
         {gate === 'signed-out' ? (
-          <span className="hint hidden sm:inline">Chrome extension + web app</span>
+          <span className="on-meadow hidden text-[14px] font-medium sm:inline">
+            Chrome extension + web app
+          </span>
         ) : null}
       </header>
 
@@ -37,9 +39,9 @@ export default function Landing() {
             <br />
             Study.
             <br />
-            <em className="text-moss">Build with what you earn.</em>
+            <span className="text-moss-2">Build with what you earn.</span>
           </h1>
-          <p className="mt-6 max-w-lg text-[17px] text-ink-2">
+          <p className="on-meadow mt-6 max-w-lg text-[17px] font-medium">
             While a session runs, the sites you pick are blocked. Every focused minute earns coins,
             and the longer you stay with it, the faster they come. Spend them on a small pixel
             village.

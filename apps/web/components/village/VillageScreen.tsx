@@ -201,7 +201,11 @@ export function VillageScreen() {
                   </button>
                 ))}
               </div>
-              <span className="text-[13px] text-ink-2">Drag across your land.</span>
+              <span className="text-[13px] text-ink-2">
+                {mode.on
+                  ? 'Drag over grass to lay a dirt path. Paths are free, and you walk faster on them.'
+                  : 'Drag over a path to turn it back into grass.'}
+              </span>
             </div>
           )}
           <button type="button" className="btn btn-secondary btn-sm" onClick={exitMode}>
@@ -244,6 +248,7 @@ export function VillageScreen() {
             <ToolButton
               icon={Footprints}
               label="Paths"
+              hint="Lay dirt paths. Free, and you walk faster on them."
               onClick={() => {
                 setSelected(null);
                 setMode({ kind: 'path', on: true });
@@ -297,16 +302,19 @@ function ToolButton({
   label,
   onClick,
   badge,
+  hint,
 }: {
   icon: typeof Hammer;
   label: string;
   onClick: () => void;
   badge?: number;
+  hint?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      title={hint}
       className="tool-button relative flex min-w-16 flex-col items-center gap-0.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-ink-2"
     >
       <Icon className="size-5" aria-hidden strokeWidth={1.75} />

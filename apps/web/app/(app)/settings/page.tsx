@@ -17,7 +17,7 @@ import { useApp } from '@/lib/client/store';
 
 const TOC = [
   ['blocking', 'Blocking'],
-  ['focus', 'Focus modes'],
+  ['focus', 'Activities'],
   ['youtube', 'YouTube'],
   ['leisure', 'Screen time'],
   ['extension', 'Extension'],
@@ -40,13 +40,10 @@ export default function SettingsPage() {
   return (
     <div className="grid gap-8 lg:grid-cols-[11rem_1fr]">
       <nav className="hidden lg:block" aria-label="Settings sections">
-        <ul className="sticky top-24 space-y-1 text-[14px]">
+        <ul className="card sticky top-24 space-y-1 p-2">
           {TOC.map(([id, label]) => (
             <li key={id}>
-              <a
-                href={`#${id}`}
-                className="block rounded-lg px-2.5 py-1.5 text-ink-2 hover:bg-paper-2 hover:text-ink"
-              >
+              <a href={`#${id}`} className="nav-link flex">
                 {label}
               </a>
             </li>
@@ -69,14 +66,13 @@ export default function SettingsPage() {
           <DomainListEditor
             value={settings.distractionSites}
             onChange={(list) => void save({ distractionSites: normalizeDomainList(list) })}
-            placeholder="news.ycombinator.com"
           />
         </Section>
 
         <Section
           id="focus"
-          title="Focus modes"
-          description="Instead of a block list, a focus mode allows only the sites you name."
+          title="Activities"
+          description="Saved setups for different kinds of work. One can block extra sites on top of your list, another can allow only the one site you need."
         >
           <FocusModes />
         </Section>

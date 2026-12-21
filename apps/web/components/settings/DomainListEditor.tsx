@@ -4,37 +4,53 @@ import { X } from 'lucide-react';
 import { useState } from 'react';
 import { normalizeDomain } from '@studyfocus/shared';
 
-/** Chips for a list of domains with an add field. Input is normalized ("https://www.x.com/a" → "x.com"). */
+/** Splits pasted or typed text into domains. Full links work: "https://www.x.com/a?b" → "x.com". */
+function parseSites(text: string): { sites: string[]; bad: string[] } {
+  const sites: string[] = [];
+  const bad: string[] = [];
+  for (const part of text.split(/[\s,;]+/).filter(Boolean)) {
+    const d = normalizeDomain(part);
+    if (d) {
+      if (!sites.includes(d)) sites.push(d);
+    } else bad.push(part.length > 40 ? `${part.slice(0, 40)}…` : part);
+  }
+  return { sites, bad };
+}
+
+/** Site chips with an add field that takes typed domains or pasted links, one or many at once. */
 export function DomainListEditor({
   value,
   onChange,
-  placeholder = 'example.com',
+  placeholder = 'Paste a link, or type a site like reddit.com',
   emptyText = 'Nothing here yet.',
   disabled,
+  max = 200,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
   placeholder?: string;
   emptyText?: string;
   disabled?: boolean;
+  max?: number;
 }) {
   const [draft, setDraft] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
 
-  function add() {
-    const parts = draft.split(/[\s,]+/).filter(Boolean);
-    const next = [...value];
-    for (const part of parts) {
-      const d = normalizeDomain(part);
-      if (!d) {
-        setError(`"${part}" doesn't look like a domain.`);
-        return;
-      }
-      if (!next.includes(d)) next.push(d);
-    }
-    setError(null);
-    setDraft('');
-    onChange(next);
+  function add(text: string): boolean {
+    const { sites, bad } = parseSites(text);
+    const fresh = sites.filter((d) => !value.includes(d));
+    const room = Math.max(0, max - value.length);
+    const added = fresh.slice(0, room);
+    if (added.length) onChange([...value, ...added]);
+    const notes: string[] = [];
+    if (added.length > 1) notes.push(`Added ${added.length} sites.`);
+    if (fresh.length > added.length) notes.push(`The list is full at ${max}.`);
+    if (bad.length)
+      notes.push(
+        `${bad.length === 1 ? `“${bad[0]}” isn’t` : `${bad.length} entries aren’t`} a link or site.`,
+      );
+    setMessage(notes.length ? { tone: bad.length ? 'bad' : 'ok', text: notes.join(' ') } : null);
+    return bad.length === 0;
   }
 
   return (
@@ -42,14 +58,11 @@ export function DomainListEditor({
       {value.length ? (
         <ul className="flex flex-wrap gap-2">
           {value.map((d) => (
-            <li
-              key={d}
-              className="inline-flex items-center gap-1 rounded-full border border-line-2 bg-paper py-1 pl-3 pr-1 text-sm"
-            >
+            <li key={d} className="chip">
               {d}
               <button
                 type="button"
-                className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-paper-2 hover:text-ink"
+                className="chip-remove"
                 aria-label={`Remove ${d}`}
                 disabled={disabled}
                 onClick={() => onChange(value.filter((x) => x !== d))}
@@ -66,7 +79,7 @@ export function DomainListEditor({
         className="mt-3 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          add();
+          if (add(draft)) setDraft('');
         }}
       >
         <input
@@ -74,19 +87,38 @@ export function DomainListEditor({
           value={draft}
           placeholder={placeholder}
           autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
-          aria-invalid={Boolean(error)}
+          enterKeyHint="done"
+          aria-invalid={message?.tone === 'bad'}
+          aria-label="Add a site or paste links"
           disabled={disabled}
+          onPaste={(e) => {
+            // A pasted link or list goes straight in; no need to press Add.
+            const text = e.clipboardData.getData('text');
+            if (!text.trim() || draft.trim()) return;
+            e.preventDefault();
+            if (!add(text)) setDraft(text.trim());
+          }}
           onChange={(e) => {
             setDraft(e.target.value);
-            setError(null);
+            setMessage(null);
           }}
         />
         <button type="submit" className="btn btn-secondary" disabled={disabled || !draft.trim()}>
           Add
         </button>
       </form>
-      {error ? <p className="mt-1.5 text-sm text-clay">{error}</p> : null}
+      {message ? (
+        <p className={`mt-1.5 text-sm ${message.tone === 'bad' ? 'text-clay' : 'text-moss'}`}>
+          {message.text}
+        </p>
+      ) : (
+        <p className="hint mt-1.5">
+          Paste whole links, even several at once. Only the site is kept, so blocking
+          reddit.com/r/anything blocks all of Reddit.
+        </p>
+      )}
     </div>
   );
 }

@@ -1,9 +1,10 @@
 'use client';
 
 import clsx from 'clsx';
+import { Ban, Crosshair } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { normalizeDomainList, type FocusCategory } from '@studyfocus/shared';
+import { normalizeDomainList, type FocusCategory, type FocusRule } from '@studyfocus/shared';
 import { Dialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/PageHeader';
 import { errorMessage } from '@/lib/client/api';
@@ -11,55 +12,89 @@ import { createFocusMode, deleteFocusMode, updateFocusMode } from '@/lib/client/
 import { useApp, type FocusModeWithId } from '@/lib/client/store';
 import { DomainListEditor } from './DomainListEditor';
 
+export const ruleOf = (m: { rule?: FocusRule }): FocusRule =>
+  m.rule === 'block' ? 'block' : 'allow';
+
+/** One line describing what an activity blocks. */
+export function activitySummary(m: FocusModeWithId): string {
+  if (ruleOf(m) === 'block') {
+    const list = m.blocklist ?? [];
+    return list.length
+      ? `Study blocking, plus ${list.slice(0, 3).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}`
+      : 'Study blocking. No extra sites yet';
+  }
+  return m.allowlist.length
+    ? `Only ${m.allowlist.slice(0, 3).join(', ')}${m.allowlist.length > 3 ? ` and ${m.allowlist.length - 3} more` : ''}`
+    : 'Blocks every site';
+}
+
+/** Activities: saved session setups that either block extra sites or allow only a few. */
 export function FocusModes() {
   const modes = useApp((s) => s.focusModes);
-  const [editing, setEditing] = useState<FocusModeWithId | 'new' | null>(null);
+  const [editing, setEditing] = useState<{ mode: FocusModeWithId | 'new'; rule: FocusRule } | null>(
+    null,
+  );
 
   return (
     <div>
       {modes.length === 0 ? (
         <EmptyState
-          title="No focus modes yet"
-          body="A focus mode blocks everything except the sites you list. Good for coding with only GitHub and docs open, or chess practice."
+          title="No activities yet"
+          body="Make one for each kind of work. “Thesis” could block news sites on top of your usual list; “Coding” could allow only GitHub and the docs."
         />
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line">
-          {modes.map((m) => (
-            <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <p className="font-semibold">
-                  {m.name}{' '}
-                  <span
-                    className={clsx(
-                      'ml-1 rounded-full px-2 py-0.5 align-middle text-xs font-semibold',
-                      m.category === 'work' ? 'bg-moss-soft text-moss' : 'bg-gold-soft text-gold',
-                    )}
-                  >
-                    {m.category === 'work' ? 'Work · full coins' : 'Hobby · 20% coins'}
-                  </span>
-                </p>
-                <p className="hint truncate">
-                  {m.allowlist.length ? m.allowlist.join(', ') : 'Nothing allowed yet'}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => setEditing(m)}
-              >
-                Edit
-              </button>
-            </li>
-          ))}
+        <ul className="space-y-2">
+          {modes.map((m) => {
+            const Icon = ruleOf(m) === 'block' ? Ban : Crosshair;
+            return (
+              <li key={m.id} className="quest-row flex items-center gap-3 px-4 py-3">
+                <span className="item-slot size-10 shrink-0" aria-hidden>
+                  <Icon size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    {m.name}{' '}
+                    <span
+                      className={clsx('tag ml-1', m.category === 'work' ? 'tag-moss' : 'tag-gold')}
+                    >
+                      {m.category === 'work' ? 'Work · full coins' : 'Hobby · 20% coins'}
+                    </span>
+                  </p>
+                  <p className="hint truncate">{activitySummary(m)}</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setEditing({ mode: m, rule: ruleOf(m) })}
+                >
+                  Edit
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
-      <button type="button" className="btn btn-secondary mt-4" onClick={() => setEditing('new')}>
-        New focus mode
-      </button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setEditing({ mode: 'new', rule: 'block' })}
+        >
+          <Ban size={16} aria-hidden /> New activity: block sites
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setEditing({ mode: 'new', rule: 'allow' })}
+        >
+          <Crosshair size={16} aria-hidden /> New activity: one site only
+        </button>
+      </div>
       {editing ? (
-        <FocusModeDialog
-          key={editing === 'new' ? 'new' : editing.id}
-          mode={editing}
+        <ActivityDialog
+          key={editing.mode === 'new' ? `new-${editing.rule}` : editing.mode.id}
+          mode={editing.mode}
+          initialRule={editing.rule}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -67,17 +102,21 @@ export function FocusModes() {
   );
 }
 
-function FocusModeDialog({
+function ActivityDialog({
   mode,
+  initialRule,
   onClose,
 }: {
   mode: FocusModeWithId | 'new';
+  initialRule: FocusRule;
   onClose: () => void;
 }) {
   const isNew = mode === 'new';
   const [name, setName] = useState(isNew ? '' : mode.name);
   const [category, setCategory] = useState<FocusCategory>(isNew ? 'work' : mode.category);
+  const [rule, setRule] = useState<FocusRule>(initialRule);
   const [allowlist, setAllowlist] = useState<string[]>(isNew ? [] : mode.allowlist);
+  const [blocklist, setBlocklist] = useState<string[]>(isNew ? [] : (mode.blocklist ?? []));
   const [busy, setBusy] = useState(false);
 
   async function save() {
@@ -85,9 +124,13 @@ function FocusModeDialog({
     if (!clean) return;
     setBusy(true);
     try {
-      const list = normalizeDomainList(allowlist);
-      if (isNew) await createFocusMode({ name: clean, category, allowlist: list });
-      else await updateFocusMode(mode.id, { name: clean, allowlist: list });
+      const lists = {
+        rule,
+        allowlist: normalizeDomainList(allowlist),
+        blocklist: normalizeDomainList(blocklist),
+      };
+      if (isNew) await createFocusMode({ name: clean, category, ...lists });
+      else await updateFocusMode(mode.id, { name: clean, ...lists });
       onClose();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -113,7 +156,7 @@ function FocusModeDialog({
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={isNew ? 'New focus mode' : `Edit ${mode.name}`}
+      title={isNew ? 'New activity' : `Edit ${mode.name}`}
     >
       <div className="space-y-5">
         <div>
@@ -125,22 +168,60 @@ function FocusModeDialog({
             className="field"
             maxLength={40}
             value={name}
-            placeholder="Coding"
+            placeholder={rule === 'block' ? 'Thesis writing' : 'Overleaf only'}
             onChange={(e) => setName(e.target.value)}
           />
         </div>
+
         <fieldset>
-          <legend className="label">Category</legend>
+          <legend className="label">What it blocks</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(['block', 'allow'] as const).map((r) => (
+              <label key={r} className={clsx('choice', rule === r && 'choice-on')}>
+                <input
+                  type="radio"
+                  name="rule"
+                  className="sr-only"
+                  checked={rule === r}
+                  onChange={() => setRule(r)}
+                />
+                <span className="block font-semibold">
+                  {r === 'block' ? 'Block these sites' : 'Only these sites'}
+                </span>
+                <span className="hint">
+                  {r === 'block'
+                    ? 'Your usual Study blocking, plus the sites you add here.'
+                    : 'Everything is blocked except the sites you add. For one-site focus.'}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div>
+          <p className="label">{rule === 'block' ? 'Also block' : 'Allowed sites'}</p>
+          {rule === 'block' ? (
+            <DomainListEditor
+              value={blocklist}
+              onChange={setBlocklist}
+              emptyText="Nothing extra yet. Paste links to sites that pull you away during this activity."
+            />
+          ) : (
+            <DomainListEditor
+              value={allowlist}
+              onChange={setAllowlist}
+              placeholder="Paste the link you want to work in"
+              emptyText="Every site is blocked except StudyFocus itself. Add the one you need."
+            />
+          )}
+        </div>
+
+        <fieldset>
+          <legend className="label">Coins</legend>
           {isNew ? (
             <div className="grid grid-cols-2 gap-2">
               {(['work', 'hobby'] as const).map((c) => (
-                <label
-                  key={c}
-                  className={clsx(
-                    'cursor-pointer rounded-xl border p-3 transition-colors duration-150',
-                    category === c ? 'border-moss bg-moss-soft' : 'border-line-2',
-                  )}
-                >
+                <label key={c} className={clsx('choice', category === c && 'choice-on')}>
                   <input
                     type="radio"
                     name="category"
@@ -160,17 +241,9 @@ function FocusModeDialog({
               {mode.category === 'work' ? 'Work, full coins.' : 'Hobby, 20% coins.'}
             </p>
           )}
-          <p className="hint mt-2">The category can&apos;t be changed after you create the mode.</p>
+          {isNew ? <p className="hint mt-2">This can&apos;t be changed later.</p> : null}
         </fieldset>
-        <div>
-          <p className="label">Allowed sites</p>
-          <DomainListEditor
-            value={allowlist}
-            onChange={setAllowlist}
-            placeholder="github.com"
-            emptyText="Everything is blocked except StudyFocus itself. Add the sites you need."
-          />
-        </div>
+
         <div className="flex flex-wrap justify-between gap-2 pt-1">
           {!isNew ? (
             <button

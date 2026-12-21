@@ -1,17 +1,24 @@
 'use client';
 
-import clsx from 'clsx';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { SESSION, beta, cumulative, modeMultiplier, type SessionType } from '@studyfocus/shared';
+import {
+  normalizeDomainList,
+  beta,
+  cumulative,
+  modeMultiplier,
+  type SessionType,
+} from '@studyfocus/shared';
 import { Coins } from '@/components/ui/Coins';
 import { Spinner } from '@/components/ui/Spinner';
+import { DomainListEditor } from '@/components/settings/DomainListEditor';
+import { activitySummary } from '@/components/settings/FocusModes';
+import { saveSettings } from '@/lib/client/settings';
+import { MinutesPicker } from './MinutesPicker';
 import { errorMessage } from '@/lib/client/api';
 import { startSession, type StartMode } from '@/lib/client/session';
 import { useApp } from '@/lib/client/store';
-
-const PRESETS = [25, 50, 90, 120];
 
 export function SessionSetup() {
   const focusModes = useApp((s) => s.focusModes);
@@ -41,8 +48,8 @@ export function SessionSetup() {
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <div className="space-y-6">
         <fieldset className="card p-5">
-          <legend className="sr-only">Mode</legend>
-          <p className="eyebrow">Mode</p>
+          <legend className="sr-only">Activity</legend>
+          <p className="eyebrow">Activity</p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <ModeOption
               selected={modeKey === 'study'}
@@ -57,24 +64,22 @@ export function SessionSetup() {
                 onSelect={() => setModeKey(m.id)}
                 title={m.name}
                 badge={m.category === 'hobby' ? '20% coins' : undefined}
-                body={
-                  m.allowlist.length
-                    ? `Only ${m.allowlist.slice(0, 3).join(', ')}${m.allowlist.length > 3 ? '…' : ''}`
-                    : 'Blocks every site'
-                }
+                body={activitySummary(m)}
               />
             ))}
           </div>
-          {focusModes.length === 0 ? (
-            <p className="hint mt-3">
-              Want to allow only a few sites instead?{' '}
-              <Link href="/settings#focus" className="underline">
-                Make a focus mode
-              </Link>
-              .
-            </p>
-          ) : null}
+          <p className="hint mt-3">
+            {focusModes.length === 0 ? 'Want different blocking for different work? ' : null}
+            <Link href="/settings#focus" className="underline underline-offset-2">
+              {focusModes.length === 0 ? 'Make an activity' : 'New or edit activities'}
+            </Link>
+            {focusModes.length === 0
+              ? ', for example one that blocks extra sites, or one that allows only Overleaf.'
+              : null}
+          </p>
         </fieldset>
+
+        {modeKey === 'study' ? <StudyBlockList /> : null}
 
         <fieldset className="card p-5">
           <legend className="sr-only">Length</legend>
@@ -96,34 +101,7 @@ export function SessionSetup() {
 
           {type === 'fixed' ? (
             <div className="mt-5">
-              <div className="flex items-baseline justify-between">
-                <label htmlFor="minutes" className="label mb-0">
-                  Minutes
-                </label>
-                <span className="font-display text-3xl tabular">{minutes}</span>
-              </div>
-              <input
-                id="minutes"
-                type="range"
-                min={SESSION.minFixedMinutes}
-                max={SESSION.maxFixedMinutes}
-                step={5}
-                value={minutes}
-                onChange={(e) => setMinutes(Number(e.target.value))}
-                className="mt-2 w-full accent-moss"
-              />
-              <div className="mt-2 flex flex-wrap gap-2">
-                {PRESETS.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={clsx('btn btn-sm', p === minutes ? 'btn-primary' : 'btn-secondary')}
-                    onClick={() => setMinutes(p)}
-                  >
-                    {p} min
-                  </button>
-                ))}
-              </div>
+              <MinutesPicker value={minutes} onChange={setMinutes} />
               <p className="mt-4 rounded-lg bg-clay-soft px-3 py-2.5 text-sm text-ink">
                 You lose the payout, and anything you start building during it, if you stop early,
                 open a blocked site, or sit idle for 30 minutes in total.
@@ -191,15 +169,7 @@ function ModeOption({
   badge?: string;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
-      className={clsx(
-        'rounded-xl border p-3.5 text-left transition-[border-color,background-color] duration-150',
-        selected ? 'border-moss bg-moss-soft' : 'border-line-2 bg-card hover:border-ink-3',
-      )}
-    >
+    <button type="button" onClick={onSelect} aria-pressed={selected} className="choice">
       <span className="flex items-center gap-2 font-semibold">
         {title}
         {badge ? (
@@ -210,5 +180,50 @@ function ModeOption({
       </span>
       <span className="hint mt-0.5 block">{body}</span>
     </button>
+  );
+}
+
+const NO_SITES: string[] = [];
+
+/** The Study block list, editable right where you start a session. Paste links straight in. */
+function StudyBlockList() {
+  const stored = useApp((s) => s.settings?.distractionSites);
+  const sites = stored ?? NO_SITES;
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="card p-5" aria-labelledby="blocklist-title">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p id="blocklist-title" className="eyebrow">
+            Blocked during Study
+          </p>
+          <p className="hint mt-1 truncate">
+            {sites.length
+              ? `${sites.length} site${sites.length === 1 ? '' : 's'}: ${sites.slice(0, 4).join(', ')}${sites.length > 4 ? '…' : ''}`
+              : 'No sites yet. Paste links to the sites that distract you.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? 'Done' : 'Add sites'}
+        </button>
+      </div>
+      {open ? (
+        <div className="mt-4">
+          <DomainListEditor
+            value={sites}
+            onChange={(list) =>
+              void saveSettings({ distractionSites: normalizeDomainList(list) }).catch((err) =>
+                toast.error(errorMessage(err)),
+              )
+            }
+          />
+        </div>
+      ) : null}
+    </section>
   );
 }

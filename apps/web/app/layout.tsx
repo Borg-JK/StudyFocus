@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Instrument_Sans, Instrument_Serif, Silkscreen } from 'next/font/google';
+import { Instrument_Sans, Tiny5 } from 'next/font/google';
 import { Providers } from '@/components/Providers';
 import './globals.css';
 
@@ -8,17 +8,11 @@ const sans = Instrument_Sans({
   variable: '--font-instrument-sans',
   display: 'swap',
 });
-const serif = Instrument_Serif({
+/** Headings, buttons and window titles. A pixel face whose 5 and 8 can't be mistaken for S and B. */
+const pixel = Tiny5({
   subsets: ['latin'],
   weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-instrument-serif',
-  display: 'swap',
-});
-const pixel = Silkscreen({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-silkscreen',
+  variable: '--font-tiny5',
   display: 'swap',
 });
 
@@ -28,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#f3eee4',
+  themeColor: '#fdf6e1',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -38,7 +32,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable} ${pixel.variable}`}>
+    <html lang="en" className={`${sans.variable} ${pixel.variable}`}>
       <body>
         <Providers>{children}</Providers>
       </body>

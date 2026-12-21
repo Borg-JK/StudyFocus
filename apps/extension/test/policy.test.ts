@@ -59,11 +59,19 @@ function session(mode: NonNullable<ExtState['session']>['mode']): NonNullable<Ex
   };
 }
 
-const study = session({ kind: 'study', name: 'Study', allowlist: [] });
+const study = session({ kind: 'study', name: 'Study', allowlist: [], blocklist: [] });
 const coding = session({
   kind: 'focus',
   name: 'Coding',
   allowlist: ['github.com', 'developer.mozilla.org'],
+  blocklist: [],
+});
+// A "block these sites" activity: Study blocking plus its own list.
+const thesis = session({
+  kind: 'study',
+  name: 'Thesis',
+  allowlist: [],
+  blocklist: ['news.ycombinator.com', 'nu.nl'],
 });
 const ctx = (s: ExtState, usable: Record<string, number> = { instagram: 600 }): PolicyContext => ({
   state: s,
@@ -143,6 +151,28 @@ describe('decide, focus mode', () => {
       reason: 'session-allowlist',
       violation: true,
     });
+  });
+});
+
+describe('decide, block-list activity', () => {
+  const s = state(thesis);
+  it('blocks its own sites on top of the Study list', () => {
+    expect(decide('https://news.ycombinator.com/item?id=1', ctx(s))).toMatchObject({
+      blocked: true,
+      reason: 'session-blocklist',
+      violation: true,
+    });
+    expect(decide('https://www.nu.nl/', ctx(s)).blocked).toBe(true);
+    expect(decide('https://www.linkedin.com/feed', ctx(s)).blocked).toBe(true);
+    expect(decide('https://en.wikipedia.org/', ctx(s)).blocked).toBe(false);
+  });
+  it('adds them to the redirect rule', () => {
+    const block = buildRules(ctx(s), 'chrome-extension://abc/blocked.html').find(
+      (r) => r.action.type === 'redirect',
+    )!;
+    expect(block.condition.requestDomains).toEqual(
+      expect.arrayContaining(['news.ycombinator.com', 'nu.nl', 'linkedin.com']),
+    );
   });
 });
 

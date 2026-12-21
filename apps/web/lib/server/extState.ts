@@ -63,8 +63,20 @@ export async function buildExtState(
             group: session.group,
             mode:
               session.mode.kind === 'study'
-                ? { kind: 'study', name: 'Study', allowlist: [] }
-                : { kind: 'focus', name: session.mode.name, allowlist: session.mode.allowlist },
+                ? { kind: 'study', name: 'Study', allowlist: [], blocklist: [] }
+                : session.mode.rule === 'block'
+                  ? {
+                      kind: 'study',
+                      name: session.mode.name,
+                      allowlist: [],
+                      blocklist: session.mode.blocklist ?? [],
+                    }
+                  : {
+                      kind: 'focus',
+                      name: session.mode.name,
+                      allowlist: session.mode.allowlist,
+                      blocklist: [],
+                    },
             plannedMinutes: session.plannedMinutes,
             startedAtMs: session.startedAtMs,
             activity: me.activity,

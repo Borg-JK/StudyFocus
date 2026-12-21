@@ -244,6 +244,60 @@ describe('fixed session through the API', () => {
   });
 });
 
+describe('activities', () => {
+  beforeAll(resetClock);
+  it('sends a block-list activity to the extension as Study plus its extra sites', async () => {
+    await adminDb()
+      .doc(`users/${alice.uid}/settings/fm_thesis`)
+      .set({
+        name: 'Thesis',
+        category: 'work',
+        rule: 'block',
+        allowlist: [],
+        blocklist: ['https://www.nu.nl/net-binnen', 'not a site'],
+        createdAtMs: 1,
+      });
+    const res = await call<{ sessionId: string }>(start.POST, alice.idToken, {
+      type: 'unlimited',
+      mode: { kind: 'focus', focusModeId: 'fm_thesis' },
+    });
+    expect(res.status).toBe(200);
+    const s = await call<ExtState>(state.GET, ext);
+    expect(s.data.session?.mode).toEqual({
+      kind: 'study',
+      name: 'Thesis',
+      allowlist: [],
+      blocklist: ['nu.nl'],
+    });
+    await call(stop.POST, alice.idToken, { sessionId: res.data.sessionId });
+  });
+
+  it('sends a one-site activity as an allow-list', async () => {
+    await adminDb()
+      .doc(`users/${alice.uid}/settings/fm_overleaf`)
+      .set({
+        name: 'Overleaf',
+        category: 'work',
+        rule: 'allow',
+        allowlist: ['overleaf.com'],
+        blocklist: [],
+        createdAtMs: 2,
+      });
+    const res = await call<{ sessionId: string }>(start.POST, alice.idToken, {
+      type: 'unlimited',
+      mode: { kind: 'focus', focusModeId: 'fm_overleaf' },
+    });
+    const s = await call<ExtState>(state.GET, ext);
+    expect(s.data.session?.mode).toEqual({
+      kind: 'focus',
+      name: 'Overleaf',
+      allowlist: ['overleaf.com'],
+      blocklist: [],
+    });
+    await call(stop.POST, alice.idToken, { sessionId: res.data.sessionId });
+  });
+});
+
 describe('leisure', () => {
   beforeAll(resetClock);
   it('refuses to buy without enough coins', async () => {

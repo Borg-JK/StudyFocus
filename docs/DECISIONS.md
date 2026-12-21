@@ -89,3 +89,19 @@ Choices made where the spec was silent, ambiguous or impossible as written. Newe
 - **History reads the ledger and sessions directly**, 20 at a time, newest first, using the indexes in `firestore.indexes.json`.
 - **Motion review (end of phase 6):** the village selection panel no longer animates, because E/Space opens it; the header session pill lost its looping ping. The forced reduce-motion setting keeps spinners turning.
 - **Mobile pass:** no pull-to-refresh or page bounce (`overscroll-behavior: none`), `touch-action: manipulation` and no text selection on controls, inputs stay at 16px wherever there's no fine pointer (iPads included), and the keyboard resizes the layout on Android (`interactive-widget=resizes-content`). These need a check on a real phone; the e2e suite only runs a phone-sized Chromium.
+
+## Deploying to Vercel
+
+- **Vercel's Root Directory is `apps/web`**, and `apps/web/vercel.json` sets the framework to Next.js. With the preset left on "Other" the build succeeded but every page returned NOT_FOUND.
+- **`apps/web` lists `typescript`, `@types/node` and `vitest` itself.** Vercel installs only the workspace's own dependencies, so the root devDependencies aren't there at build time.
+- **Node is pinned to 24.x** (`engines` in `apps/web/package.json`); the project setting said 26.
+- **`firebase-admin` gets `jwks-rsa` 3.x** through a root `overrides` entry. jwks-rsa 4 `require()`s jose 6, which is ESM-only, and every API route failed with `ERR_REQUIRE_ESM` on Vercel's runtime. 3.2.2 uses jose 4, which still ships CommonJS.
+
+## Activities, session length and the game look
+
+- **Focus modes are now "activities", with a rule.** `rule: 'block'` means Study blocking plus the activity's own `blocklist`; `rule: 'allow'` (the old behaviour, and the default for docs without a rule) blocks everything except the `allowlist`. The rules' `validFocusMode` uses `hasAll` for required keys, so the two new fields needed no rules change. The rules test writes both kinds exactly as the client does.
+- **The extension gets a resolved mode.** `extState` sends a block-list activity as `kind: 'study'` with an extra `blocklist`, so the extension's Study path handles it and the one-site path is unchanged. `sessions/start` copies the rule and both lists onto the session, normalised and capped at 200, so editing an activity mid-session changes nothing.
+- **Site lists take pasted links.** The editor splits a paste on spaces, commas and semicolons, keeps only the host (`reddit.com/r/x` → `reddit.com`), adds what's valid and names what wasn't. The Study block list can be edited right on the session page.
+- **Fixed sessions take any length from 25 to 240 minutes**: a number field, a slider and five presets. A typed value is clamped on blur or Enter, not on every keystroke.
+- **Paths are worth laying:** walking on a path is 1.6× faster. The Paths button and banner say so. Paths stay free.
+- **The game look:** parchment windows with 3px pixel frames and a hard drop shadow over the village's meadow, square buttons with a bevel that presses down 2px, choice tiles instead of toggles, and an inventory-slot style for item icons. Headings, buttons and labels use Tiny5; body text stays Instrument Sans. Pixelify Sans was tried first and dropped because its 5 is identical to its S, which doesn't work for a timer and a coin count. Tiny5 has one weight, so faux bold is off (`font-synthesis-weight: none`).

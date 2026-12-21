@@ -34,11 +34,21 @@ export interface UserSettings {
 
 export type FocusCategory = 'work' | 'hobby';
 
+/**
+ * How an activity blocks. `allow`: only the listed sites open, everything else is blocked.
+ * `block`: the usual Study blocking plus the listed sites. Missing on older docs means `allow`.
+ */
+export type FocusRule = 'allow' | 'block';
+
+/** An activity (stored as a "focus mode" doc, settings/fm_*). */
 export interface FocusMode {
   name: string;
   category: FocusCategory;
-  /** Domains allowed while this mode runs. Everything else is blocked. */
+  rule?: FocusRule;
+  /** `allow` activities: the only domains that open while it runs. */
   allowlist: string[];
+  /** `block` activities: extra domains blocked on top of the Study list. */
+  blocklist?: string[];
   createdAtMs: number;
 }
 
@@ -189,6 +199,9 @@ export type SessionMode =
       name: string;
       category: FocusCategory;
       allowlist: string[];
+      /** Absent on sessions from before activities could block: treat as `allow`. */
+      rule?: FocusRule;
+      blocklist?: string[];
     };
 
 export type SessionStatus = 'lobby' | 'active' | 'completed' | 'ended' | 'failed' | 'cancelled';
