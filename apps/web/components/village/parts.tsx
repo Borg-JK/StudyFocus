@@ -145,6 +145,7 @@ export function waitingReason(job: Job): string {
       ? 'Waiting: you craft one thing by hand at a time'
       : `Waiting for the ${idx.buildings[station]?.name.toLowerCase() ?? station}`;
   }
+  if (job.kind === 'gather') return 'Waiting: you clear one thing at a time, oldest first';
   return 'Waiting';
 }
 

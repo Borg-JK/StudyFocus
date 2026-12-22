@@ -15,6 +15,8 @@ import {
   type VillageAction,
   type Wallet,
   upgradeLegacyGather,
+  escrowEffort,
+  newMember,
 } from '../src';
 
 const NOW = Date.UTC(2026, 11, 21, 9, 0);
@@ -125,6 +127,38 @@ describe('gathering', () => {
   it('takes 30 minutes for a bush and 60 for a tree', () => {
     expect(idx.nature.bush?.minutes).toBe(30);
     expect(idx.nature.tree?.minutes).toBe(60);
+  });
+
+  it('clears one thing at a time, and spare minutes go to the next in line', () => {
+    const mw = member({ tools: ['sickle'] });
+    const [a, b] = mw.village.objects.filter((o) => o.type === 'bush');
+    act(mw, { type: 'gather', objectId: a!.id });
+    const second = act(mw, { type: 'gather', objectId: b!.id });
+    expect(second.message).toContain('in line behind 1 other job');
+    expect(second.message).toContain('about 60 minutes');
+    // Only the oldest job is worked on.
+    expect(activeJobs(mw.village, mw.wallet).filter((j) => j.kind === 'gather')).toHaveLength(1);
+    studyMinutes(mw, 29);
+    expect(mw.village.jobs.map((j) => j.effortDone)).toEqual([29, 0]);
+    // 2 minutes in one go: 1 finishes the first bush, 1 carries over.
+    studyMinutes(mw, 2);
+    expect(mw.village.jobs).toHaveLength(1);
+    expect(mw.village.jobs[0]).toMatchObject({ objectId: b!.id, effortDone: 1 });
+    studyMinutes(mw, 29);
+    expect(mw.village.jobs).toHaveLength(0);
+  });
+
+  it('holds minutes down the queue in a fixed session', () => {
+    const mw = member({ tools: ['sickle'] });
+    const [a, b] = mw.village.objects.filter((o) => o.type === 'bush');
+    act(mw, { type: 'gather', objectId: a!.id });
+    act(mw, { type: 'gather', objectId: b!.id });
+    const m = newMember(NOW, 60);
+    escrowEffort(m, mw, 0, idx, 40);
+    const [j1, j2] = mw.village.jobs;
+    expect(m.escrowEffort[j1!.id]).toBe(30);
+    expect(m.escrowEffort[j2!.id]).toBe(10);
+    expect(mw.village.jobs.map((j) => j.effortDone)).toEqual([0, 0]);
   });
 
   it('converts a gather job from before minutes, keeping its progress', () => {

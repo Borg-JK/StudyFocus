@@ -8,6 +8,7 @@ import {
   addItems,
   builtCount,
   completeJob,
+  gatherQueue,
   hasItems,
   storageCap,
   takeItems,
@@ -287,7 +288,16 @@ export function applyAction(
         ctx,
         ledger,
       );
-      return done(`${def.action} started. It's done after ${def.minutes} minutes of study.`);
+      // Gathering takes turns: count the study minutes still owed to the jobs ahead in line.
+      const ahead = gatherQueue(village).filter((j) => j.objectId !== obj.id);
+      if (ahead.length === 0)
+        return done(`${def.action} started. It's done after ${def.minutes} minutes of study.`);
+      const wait = Math.ceil(
+        ahead.reduce((sum, j) => sum + Math.max(0, j.effortRequired - j.effortDone), 0),
+      );
+      return done(
+        `${def.action} is in line behind ${ahead.length} other job${ahead.length === 1 ? '' : 's'}. It's done after about ${wait + def.minutes} minutes of study.`,
+      );
     }
 
     case 'build': {

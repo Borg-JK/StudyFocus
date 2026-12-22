@@ -98,6 +98,7 @@ export function activeJobs(village: Village, wallet: Wallet): Job[] {
   const out: Job[] = [];
   let builds = 0;
   const crafts = new Map<string, number>();
+  let gathering = false;
   for (const job of byAge) {
     if (job.usesSlot) {
       if (builds < Math.max(0, wallet.builderSlots)) {
@@ -111,11 +112,27 @@ export function activeJobs(village: Village, wallet: Wallet): Job[] {
         crafts.set(station, running + 1);
         out.push(job);
       }
+    } else if (isQueuedGather(job)) {
+      // Gathering is one thing at a time: only the oldest job runs.
+      if (!gathering) {
+        gathering = true;
+        out.push(job);
+      }
     } else {
       out.push(job);
     }
   }
   return out;
+}
+
+/** Gather jobs timed in study minutes take turns, oldest first. */
+export function isQueuedGather(job: Job): boolean {
+  return job.kind === 'gather' && job.unit === 'minutes';
+}
+
+/** The gathering queue, oldest first. The first job is the one being worked on. */
+export function gatherQueue(village: Village): Job[] {
+  return village.jobs.filter(isQueuedGather).sort((a, b) => a.startedAtMs - b.startedAtMs);
 }
 
 /** Crops grow faster with a well. */
@@ -244,9 +261,19 @@ export function applyEffort(
 ): void {
   if (effort <= 0 && minutes <= 0) return;
   for (const job of activeJobs(mw.village, mw.wallet)) {
+    if (isQueuedGather(job)) continue;
     job.effortDone = round2(
       Math.min(job.effortRequired, job.effortDone + progressFor(job, effort, minutes, mw, idx)),
     );
+    if (job.effortDone >= job.effortRequired - 1e-9) completeJob(mw, job, idx, ledger, sessionId);
+  }
+  // Study minutes go down the gathering queue: what's left after one job finishes moves on.
+  let left = minutes;
+  for (const job of gatherQueue(mw.village)) {
+    if (left <= 1e-9) break;
+    const add = Math.min(left, Math.max(0, job.effortRequired - job.effortDone));
+    left -= add;
+    job.effortDone = round2(Math.min(job.effortRequired, job.effortDone + add));
     if (job.effortDone >= job.effortRequired - 1e-9) completeJob(mw, job, idx, ledger, sessionId);
   }
   if (effort > 0) for (const obj of producers(mw.village, idx)) produce(mw, obj.id, effort, idx);
@@ -272,7 +299,16 @@ export function escrowEffort(
   minutes = 0,
 ): void {
   if (effort <= 0 && minutes <= 0) return;
+  let left = minutes;
+  for (const job of gatherQueue(mw.village)) {
+    if (left <= 1e-9) break;
+    const held = member.escrowEffort[job.id] ?? 0;
+    const add = Math.min(left, Math.max(0, job.effortRequired - job.effortDone - held));
+    left -= add;
+    if (add > 0) member.escrowEffort[job.id] = round2(held + add);
+  }
   for (const job of activeJobs(mw.village, mw.wallet)) {
+    if (isQueuedGather(job)) continue;
     const held = member.escrowEffort[job.id] ?? 0;
     const room = Math.max(0, job.effortRequired - job.effortDone - held);
     const add = Math.min(room, progressFor(job, effort, minutes, mw, idx));

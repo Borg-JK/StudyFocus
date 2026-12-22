@@ -94,6 +94,26 @@ async function setState(state: ExtState | null, extra: Partial<Stored> = {}): Pr
   const changed = await applyRules(s);
   if (changed || (!wasRunning && sessionRunning(state))) await enforceOpenTabs(s);
   await updateBadge(s);
+  await scheduleSessionEnd(state);
+}
+
+/**
+ * A fixed session completes on the server when a heartbeat credits its last minutes. Heartbeats
+ * come once a minute, so without this the page sat at 00:00 for up to a minute. Check in just
+ * after the timer runs out. (Chrome may still delay an alarm by up to 30 s.)
+ */
+async function scheduleSessionEnd(state: ExtState | null): Promise<void> {
+  const session = state?.session;
+  if (!session || session.status !== 'active' || session.type !== 'fixed' || session.done) {
+    await chrome.alarms.clear('session-end');
+    return;
+  }
+  if (!session.endsAtMs) return;
+  // endsAtMs is on the server clock; convert to ours.
+  const when = Math.max(Date.now() + 1000, session.endsAtMs - state!.serverNowMs + Date.now() + 1500);
+  const existing = await chrome.alarms.get('session-end');
+  if (existing && Math.abs(existing.scheduledTime - when) < 2000) return;
+  await chrome.alarms.create('session-end', { when });
 }
 
 async function handleError(err: unknown): Promise<void> {
@@ -239,7 +259,7 @@ async function ensureAlarms(): Promise<void> {
 }
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === 'heartbeat') void heartbeat();
+  if (alarm.name === 'heartbeat' || alarm.name === 'session-end') void heartbeat();
   if (alarm.name === 'poll') void sync().then(checkBreakInput);
   if (alarm.name === 'leisure-zero') void onLeisureZero();
 });
