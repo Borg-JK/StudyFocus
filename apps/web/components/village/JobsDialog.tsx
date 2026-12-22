@@ -41,7 +41,7 @@ export function JobsDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Jobs"
-      description="Everything here moves forward only while you study, at the same rate you earn coins."
+      description="Everything here moves forward only while you study. Clearing trees, rocks and bushes counts your study minutes; everything else moves at the rate you earn coins."
     >
       <div className="max-h-[60vh] space-y-4 overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between gap-3 rounded-xl bg-paper px-3 py-2.5">

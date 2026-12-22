@@ -4,7 +4,12 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { DEFAULT_CONTENT_INDEX as idx, nameOf, type Village } from '@studyfocus/shared';
+import {
+  DEFAULT_CONTENT_INDEX as idx,
+  nameOf,
+  upgradeLegacyGather,
+  type Village,
+} from '@studyfocus/shared';
 import { Spinner } from '@/components/ui/Spinner';
 import { CloseButton, JobProgress } from '@/components/village/parts';
 import { titleOf } from '@/components/village/SelectionPanel';
@@ -26,7 +31,11 @@ export function VisitScreen({ uid }: { uid: string }) {
     () =>
       onSnapshot(
         doc(clientDb(), 'villages', uid),
-        (s) => setVillage(s.exists() ? (s.data() as Village) : null),
+        (s) => {
+          const v = s.exists() ? (s.data() as Village) : null;
+          if (v) upgradeLegacyGather(v, idx);
+          setVillage(v);
+        },
         () => setVillage(null),
       ),
     [uid],

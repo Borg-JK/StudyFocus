@@ -453,6 +453,43 @@ describe('village actions', () => {
     await call(hb.POST, carolExt, { state: 'active' });
     expect((await village(carol.uid)).jobs.some((j) => j.id === job.id)).toBe(false);
     expect((await wallet(carol.uid)).inventory.wood).toBe(3);
+    // An hour on the fake clock outlives the ID token, so go back before stopping.
+    resetClock();
+    const stopped = await call(stop.POST, carol.idToken, { sessionId: s.data.sessionId });
+    expect(stopped.status).toBe(200);
+  });
+
+  it('converts a gather job from before minutes when the village is next saved', async () => {
+    resetClock();
+    const v0 = await village(carol.uid);
+    const bush = v0.objects.find(
+      (o) => o.type === 'bush' && !v0.jobs.some((j) => j.objectId === o.id),
+    )!;
+    const legacy = {
+      id: 'legacy-bush',
+      kind: 'gather',
+      refId: 'bush',
+      objectId: bush.id,
+      effortDone: 0,
+      effortRequired: 5,
+      coinsSpent: 0,
+      startedAtMs: Date.now(),
+      startedInSessionId: null,
+      usesSlot: false,
+    };
+    await adminDb()
+      .doc(`villages/${carol.uid}`)
+      .update({ jobs: [...v0.jobs, legacy] });
+    const s = await call<{ sessionId: string }>(start.POST, carol.idToken, {
+      type: 'unlimited',
+      mode: { kind: 'study' },
+    });
+    expect(s.status).toBe(200);
+    advance(MIN);
+    await call(hb.POST, carolExt, { state: 'active' });
+    const job = (await village(carol.uid)).jobs.find((j) => j.id === 'legacy-bush')!;
+    expect(job).toMatchObject({ unit: 'minutes', effortRequired: 30 });
+    expect(job.effortDone).toBeCloseTo(1, 1);
     await call(stop.POST, carol.idToken, { sessionId: s.data.sessionId });
   });
 });

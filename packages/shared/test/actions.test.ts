@@ -14,6 +14,7 @@ import {
   type MemberWorld,
   type VillageAction,
   type Wallet,
+  upgradeLegacyGather,
 } from '../src';
 
 const NOW = Date.UTC(2026, 11, 21, 9, 0);
@@ -124,6 +125,22 @@ describe('gathering', () => {
   it('takes 30 minutes for a bush and 60 for a tree', () => {
     expect(idx.nature.bush?.minutes).toBe(30);
     expect(idx.nature.tree?.minutes).toBe(60);
+  });
+
+  it('converts a gather job from before minutes, keeping its progress', () => {
+    const mw = member({ tools: ['axe'] });
+    const tree = firstOf(mw, 'tree');
+    act(mw, { type: 'gather', objectId: tree.id });
+    const job = mw.village.jobs[0]!;
+    // How a job started before the change looked: half of 5 effort done, no unit.
+    Object.assign(job, { effortDone: 2.5, effortRequired: 5, unit: undefined });
+    expect(upgradeLegacyGather(mw.village, idx)).toBe(true);
+    expect(job).toMatchObject({ unit: 'minutes', effortRequired: 60, effortDone: 30 });
+    expect(upgradeLegacyGather(mw.village, idx)).toBe(false);
+    studyMinutes(mw, 29);
+    expect(mw.wallet.inventory.wood ?? 0).toBe(0);
+    studyMinutes(mw, 1);
+    expect(mw.wallet.inventory.wood).toBe(3);
   });
 });
 

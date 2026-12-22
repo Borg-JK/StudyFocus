@@ -284,6 +284,24 @@ export function escrowEffort(
   }
 }
 
+/**
+ * Gather jobs started before gathering was timed in study minutes measure effort ("0 of 5
+ * effort"). Converts them to minutes, keeping the share already done. Returns true if any changed.
+ */
+export function upgradeLegacyGather(village: Village, idx: ContentIndex): boolean {
+  let changed = false;
+  for (const job of village.jobs ?? []) {
+    if (job.kind !== 'gather' || job.unit === 'minutes') continue;
+    const minutes = idx.nature[job.refId]?.minutes ?? 30;
+    const share = job.effortRequired > 0 ? Math.min(1, job.effortDone / job.effortRequired) : 0;
+    job.effortRequired = minutes;
+    job.effortDone = round2(share * minutes);
+    job.unit = 'minutes';
+    changed = true;
+  }
+  return changed;
+}
+
 /** Fixed session completed: apply the held effort. */
 export function releaseEscrow(
   member: SessionMember,

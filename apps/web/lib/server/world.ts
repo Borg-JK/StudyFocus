@@ -8,12 +8,16 @@ import {
   type Stats,
   type Village,
   type World,
+  upgradeLegacyGather,
 } from '@studyfocus/shared';
 import { contentIndex } from './content';
 import { appendLedger, db, FieldValue, refs } from './db';
 import { HttpError, notFound } from './http';
 import { getSettings, maintainWallet } from './wallet';
 import type { Wallet } from '@studyfocus/shared';
+
+/** Villages whose old gather jobs were converted on load: saved even if nothing else changes. */
+const upgraded = new WeakSet<Village>();
 
 function emptyStats(uid: string, now: number): Stats {
   return {
@@ -54,6 +58,7 @@ export async function loadMember(
   village.jobs ??= [];
   village.objects ??= [];
   village.terrain ??= {};
+  if (upgradeLegacyGather(village, await contentIndex())) upgraded.add(village);
   return {
     uid,
     wallet,
@@ -73,7 +78,7 @@ export function saveMembers(
     mw.wallet.updatedAtMs = world.nowMs;
     tx.set(refs.wallet(mw.uid), mw.wallet);
     const villageJson = JSON.stringify(mw.village);
-    if (before.get(`village:${mw.uid}`) !== villageJson) {
+    if (before.get(`village:${mw.uid}`) !== villageJson || upgraded.has(mw.village)) {
       mw.village.updatedAtMs = world.nowMs;
       tx.set(refs.village(mw.uid), mw.village);
     }

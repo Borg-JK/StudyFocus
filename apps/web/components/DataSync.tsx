@@ -12,7 +12,7 @@ import type {
   Village,
   Wallet,
 } from '@studyfocus/shared';
-import { DEFAULT_SETTINGS } from '@studyfocus/shared';
+import { DEFAULT_CONTENT_INDEX, DEFAULT_SETTINGS, upgradeLegacyGather } from '@studyfocus/shared';
 import { clientAuth, clientDb, firebaseConfigured } from '@/lib/firebase/client';
 import {
   notifySessionChanged,
@@ -78,7 +78,12 @@ export function DataSync() {
       ),
       onSnapshot(
         doc(db, 'villages', uid),
-        (s) => set({ village: s.exists() ? (s.data() as Village) : null }),
+        (s) => {
+          const village = s.exists() ? (s.data() as Village) : null;
+          // Show old effort-based gather jobs in study minutes until the server saves them so.
+          if (village) upgradeLegacyGather(village, DEFAULT_CONTENT_INDEX);
+          set({ village });
+        },
         onErr('village'),
       ),
       onSnapshot(
