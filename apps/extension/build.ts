@@ -50,6 +50,7 @@ const manifest = {
         'blocked.js',
         'ui.css',
         'blocked.css',
+        'fonts/*',
         'icon16.png',
         'icon48.png',
       ],

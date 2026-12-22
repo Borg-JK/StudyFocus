@@ -27,6 +27,16 @@ function openApp(path: string) {
 
 type Fact = [label: string, value: string];
 
+/** The sign on its post, a small line above the title, and the title. */
+function heading(kicker: string, title: string, closed: boolean) {
+  return h(
+    'div',
+    { class: 'head' },
+    h('div', { class: closed ? 'sign' : 'sign sign-open', 'aria-hidden': 'true' }),
+    h('div', {}, h('p', { class: 'kicker' }, kicker), h('h1', {}, title)),
+  );
+}
+
 function sessionCopy(info: BlockedInfo, name: string) {
   const session = info.sessionBefore;
   const { decision, violation } = info;
@@ -106,19 +116,26 @@ function render(info: BlockedInfo) {
     ? []
     : (state?.leisure.sites ?? []).filter((s) => s.id !== siteId && (info.usable[s.id] ?? 0) > 0);
 
+  const kicker = !decision.blocked
+    ? 'StudyFocus'
+    : decision.reason === 'leisure'
+      ? 'Screen time'
+      : info.violation === 'failed'
+        ? 'Session over'
+        : 'Session running';
+
   root.replaceChildren(
     h(
       'section',
       { class: 'card panel' },
-      h('img', { class: 'sprout', src: 'icon48.png', width: '28', height: '28', alt: '' }),
-      h('h1', {}, title),
+      heading(kicker, title, decision.blocked),
       h('p', { class: 'host' }, lead),
       facts.length
         ? h(
             'dl',
             { class: 'facts' },
             ...facts.map(([k, v]) =>
-              h('div', {}, h('dt', { class: 'eyebrow' }, k), h('dd', { class: 'tabular' }, v)),
+              h('div', {}, h('dt', {}, k), h('dd', { class: 'tabular' }, v)),
             ),
           )
         : null,
@@ -126,7 +143,7 @@ function render(info: BlockedInfo) {
       others.length
         ? h(
             'p',
-            { class: 'hint', style: 'margin-top:14px' },
+            { class: 'hint' },
             `Still open today: ${others.map((s) => `${s.label} ${minutesLeft(info.usable[s.id] ?? 0)}`).join(' · ')}`,
           )
         : null,
@@ -168,7 +185,7 @@ send<BlockedInfo>({ type: 'blocked-page', url: target, noViolation })
       h(
         'section',
         { class: 'card panel' },
-        h('h1', {}, 'Blocked by StudyFocus'),
+        heading('StudyFocus', 'Blocked for now', true),
         h('p', { class: 'host' }, host(target)),
       ),
     );
