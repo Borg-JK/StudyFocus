@@ -61,10 +61,10 @@ function render() {
         : (serverNow - (session.startedAtMs ?? serverNow)) / 1000;
     const caption = onBreak ? 'Break left' : fixed ? 'Left' : 'Elapsed';
     const activity = onBreak
-      ? h('span', { class: 'pill pill-sky' }, 'On a break')
+      ? h('span', { class: 'tag tag-sky' }, 'On a break')
       : session.activity === 'idle'
-        ? h('span', { class: 'pill pill-gold' }, 'Paused, no input')
-        : h('span', { class: 'pill pill-moss' }, 'Focused');
+        ? h('span', { class: 'tag tag-gold' }, 'Paused, no input')
+        : h('span', { class: 'tag tag-moss' }, 'Focused');
 
     root.append(
       h(
@@ -73,29 +73,29 @@ function render() {
         h(
           'div',
           { class: 'meta' },
-          h('span', { class: 'pill', style: 'background:var(--paper-2)' }, session.mode.name),
+          h('span', { class: 'tag' }, session.mode.name),
           h(
             'span',
-            { class: 'pill', style: 'background:var(--paper-2)' },
+            { class: 'tag' },
             fixed ? `Fixed · ${session.plannedMinutes} min` : 'Open-ended',
           ),
           activity,
         ),
-        h('div', { class: 'eyebrow', style: 'margin-top:12px' }, caption),
-        h('div', { class: 'clock serif tabular', role: 'timer' }, clock(seconds)),
+        h('div', { class: 'caption' }, caption),
+        h('div', { class: 'clock tabular', role: 'timer' }, clock(seconds)),
         h(
           'div',
           { class: 'stats' },
           h(
             'div',
-            {},
-            h('span', { class: 'eyebrow' }, fixed ? 'Held' : 'Earned'),
+            { class: 'slot' },
+            h('span', {}, fixed ? 'Coins held' : 'Coins earned'),
             h('strong', { class: 'tabular' }, String(Math.floor(session.coins))),
           ),
           h(
             'div',
-            {},
-            h('span', { class: 'eyebrow' }, 'Rate'),
+            { class: 'slot' },
+            h('span', {}, 'Rate'),
             h('strong', { class: 'tabular' }, `${onBreak ? '0.00' : session.rate.toFixed(2)}/min`),
           ),
         ),
@@ -165,11 +165,11 @@ function render() {
     root.append(
       h(
         'section',
-        {},
-        h('div', { class: 'eyebrow', style: 'margin-bottom:6px' }, 'Screen time today'),
+        { class: 'card leisure' },
+        h('h2', { class: 'window-title' }, 'Screen time today'),
         h(
           'ul',
-          { class: 'leisure' },
+          {},
           ...sites.map((site) => {
             const usable = s.usable[site.id] ?? 0;
             const capLeft = Math.max(0, site.dailyCapMinutes * 60 - site.usedSeconds);
@@ -178,14 +178,13 @@ function render() {
               {},
               h('span', {}, site.label),
               usable > 0
-                ? h('span', { class: 'tabular' }, `${minutesLeft(usable)} left`)
+                ? h('span', { class: 'left tabular' }, `${minutesLeft(usable)} left`)
                 : capLeft <= 0
                   ? h('span', { class: 'hint' }, 'Daily cap reached')
                   : h(
                       'button',
                       {
-                        class: 'btn btn-ghost',
-                        style: 'height:26px;padding:0 8px',
+                        class: 'btn btn-secondary btn-sm',
                         onclick: () => openApp('/shop#screen-time'),
                       },
                       'Buy time',

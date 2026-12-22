@@ -48,7 +48,7 @@ const manifest = {
       resources: [
         'blocked.html',
         'blocked.js',
-        'ui.css',
+        'game.css',
         'blocked.css',
         'fonts/*',
         'icon16.png',

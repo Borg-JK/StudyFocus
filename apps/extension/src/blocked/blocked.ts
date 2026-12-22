@@ -135,7 +135,7 @@ function render(info: BlockedInfo) {
             'dl',
             { class: 'facts' },
             ...facts.map(([k, v]) =>
-              h('div', {}, h('dt', {}, k), h('dd', { class: 'tabular' }, v)),
+              h('div', { class: 'slot' }, h('dt', {}, k), h('dd', { class: 'tabular' }, v)),
             ),
           )
         : null,
